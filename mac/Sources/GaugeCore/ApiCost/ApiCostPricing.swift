@@ -7,7 +7,7 @@ import Foundation
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-11-24. Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
+/// checked 2026-12-01. Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
 public enum ApiCostPricing {
     /// One price tier. `cacheWrite` nil means the provider bills a cache write at the plain
     /// input rate (OpenAI).
@@ -110,13 +110,13 @@ public enum ApiCostPricing {
         "gpt-5-mini": rates("0.25", "0.025", nil, "2"),
         "gpt-5-nano": rates("0.05", "0.005", nil, "0.4"),
         // Google (Antigravity): implicit caching has no write fee, so cache writes bill as input.
-        // gemini-4 (argon, carbon) and gemini-3.8/3.6-flash are introductory prices: argon and
-        // carbon double on 2026-12-01 ($4 / $0.20 / $20), the flash models on 2027-01-01
+        // gemini-4 argon and carbon carry the list prices that took effect on 2026-12-01.
+        // gemini-3.8/3.6-flash are introductory prices that step up on 2027-01-01
         // ($1.50 / $0.15 / $7.50). Thinking bills as output. The "-trial" and "-n" names are
         // what Antigravity logs for argon and 3.8 flash; they are assumed to bill like them.
-        "gemini-4-argon": rates("2", "0.1", nil, "10"),
-        "gemini-4-argon-trial": rates("2", "0.1", nil, "10"),
-        "gemini-4-carbon": rates("2", "0.1", nil, "10"),
+        "gemini-4-argon": rates("4", "0.2", nil, "20"),
+        "gemini-4-argon-trial": rates("4", "0.2", nil, "20"),
+        "gemini-4-carbon": rates("4", "0.2", nil, "20"),
         "gemini-4-neon": rates("3", "0.15", nil, "15"),
         "gemini-4-hydrogen": rates("1.5", "0.075", nil, "7.5"),
         "gemini-3.8-flash": rates("0.75", "0.075", nil, "3.75"),
