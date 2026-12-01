@@ -11,7 +11,7 @@ namespace Gauge.Services.ApiCost;
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-11-24.
+/// checked 2026-12-01.
 /// </summary>
 public static class ApiCostPricing
 {
@@ -97,13 +97,13 @@ public static class ApiCostPricing
         ["gpt-5-mini"] = new(0.25m, 0.025m, null, 2),
         ["gpt-5-nano"] = new(0.05m, 0.005m, null, 0.4m),
         // ── Google (Antigravity) — implicit caching has no write fee, so cache writes bill as input ──
-        // gemini-4 (argon, carbon) and gemini-3.8/3.6-flash are introductory prices: argon and
-        // carbon double on 2026-12-01 ($4 / $0.20 / $20), the flash models on 2027-01-01
+        // gemini-4 argon and carbon carry the list prices that took effect on 2026-12-01.
+        // gemini-3.8/3.6-flash are introductory prices that step up on 2027-01-01
         // ($1.50 / $0.15 / $7.50). Thinking bills as output. The "-trial" and "-n" names are
         // what Antigravity logs for argon and 3.8 flash; they are assumed to bill like them.
-        ["gemini-4-argon"] = new(2, 0.1m, null, 10),
-        ["gemini-4-argon-trial"] = new(2, 0.1m, null, 10),
-        ["gemini-4-carbon"] = new(2, 0.1m, null, 10),
+        ["gemini-4-argon"] = new(4, 0.2m, null, 20),
+        ["gemini-4-argon-trial"] = new(4, 0.2m, null, 20),
+        ["gemini-4-carbon"] = new(4, 0.2m, null, 20),
         ["gemini-4-neon"] = new(3, 0.15m, null, 15),
         ["gemini-4-hydrogen"] = new(1.5m, 0.075m, null, 7.5m),
         ["gemini-3.8-flash"] = new(0.75m, 0.075m, null, 3.75m),
