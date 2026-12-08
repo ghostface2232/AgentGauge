@@ -81,7 +81,7 @@
 ### L3. Antigravity 루프백 클라이언트의 자체 타임아웃이 재시도 로직을 탈출
 `Providers/Internal/AntigravityLoopbackClient.cs:79-93` + `AntigravityEngineHost.cs:84-101` — `_http.Timeout`(5초) 만료는 `TaskCanceledException`인데 catch 필터는 `HttpRequestException/IOException`만. 위임 모드에서 포트는 열었지만 5초 넘게 걸리는 콜드 스타트 엔진(15초 `ReadyTimeout` 폴 루프가 존재하는 바로 그 사유)이 첫 느린 프로브에서 시도 전체를 중단; 어태치 모드에선 느린 서버 하나가 다음 포트 순회를 막음. 증상은 재시도 설계가 커버해야 할 상황에서 Antigravity 카드가 낡은 채 유지. **수정**: 호출자 토큰이 취소되지 않은 `TaskCanceledException`을 "이 시도 실패, 계속"으로 처리.
 
-### L4. 히스토리 스토어 첫 `GetRecent`가 UI 스레드에서 SQLite 읽기
+### L4. 히스토리 스토어 첫 `GetRecent`가 UI 스레드에서 SQLite 읽기 — ✅ 수정됨
 `Services/UsageHistoryStore.cs:123-139` — 세션 첫 라이브 `Record` 전에 팝오버가 열리면(콜드 스타트의 정상 순서) `HydrateTailIfNeeded`의 SELECT가 UI 스레드에서 실행되고, `Record`가 WAL 쓰기 트랜잭션 동안 `_gate`를 쥐므로 UI 스레드가 그 뒤에서 블록 가능. "UI 스레드 읽기는 DB에 닿지 않는다"는 스펙 문구 위반. **수정**: 시작 시 백그라운드 선행 하이드레이션.
 
 ### L5. 위임 엔진 준비 루프가 벽시계 시간 사용 — ✅ 수정됨
