@@ -45,6 +45,7 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="ctrl:PressFeedback.IsEnabled" Value="True" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="primitives:ButtonBase">
@@ -55,23 +56,18 @@
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
+                                        <!-- Fills are Setters, not storyboards, so the
+                                             BrushTransition PressFeedback puts on RootGrid can
+                                             fade them. -->
                                         <VisualState x:Name="PointerOver">
-                                            <Storyboard>
-                                                <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootGrid"
-                                                                               Storyboard.TargetProperty="Background">
-                                                    <DiscreteObjectKeyFrame KeyTime="0"
-                                                        Value="{ThemeResource IconButtonHoverBrush}" />
-                                                </ObjectAnimationUsingKeyFrames>
-                                            </Storyboard>
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource IconButtonHoverBrush}" />
+                                            </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
-                                            <Storyboard>
-                                                <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootGrid"
-                                                                               Storyboard.TargetProperty="Background">
-                                                    <DiscreteObjectKeyFrame KeyTime="0"
-                                                        Value="{ThemeResource IconButtonPressedBrush}" />
-                                                </ObjectAnimationUsingKeyFrames>
-                                            </Storyboard>
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource IconButtonPressedBrush}" />
+                                            </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
@@ -368,8 +364,9 @@
                                                  right of the stale badge lets "갱신 실패 + ring" read as
                                                  "stale, but a retry is running". Gray (secondary text
                                                  brush) rather than accent so it reads as ambient status,
-                                                 not a call to action. IsActive is bound too so the
-                                                 animation only runs while visible. -->
+                                                 not a call to action. DelayedReveal shows it only once a
+                                                 read has run past a short delay, fades it, and keeps it
+                                                 inactive while hidden. -->
                                             <ProgressRing
                                                 Width="14"
                                                 Height="14"
@@ -377,17 +374,19 @@
                                                 MinHeight="14"
                                                 VerticalAlignment="Center"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                IsActive="{Binding IsRefreshing}"
+                                                IsActive="False"
+                                                Opacity="0"
+                                                Visibility="Collapsed"
+                                                ctrl:DelayedReveal.IsShown="{Binding IsRefreshing}"
                                                 AutomationProperties.Name="{loc:Localize Key=Status_Refreshing}"
-                                                ToolTipService.ToolTip="{loc:Localize Key=Status_Refreshing}"
-                                                Visibility="{Binding IsRefreshing, Converter={StaticResource BoolToVis}}" />
+                                                ToolTipService.ToolTip="{loc:Localize Key=Status_Refreshing}" />
                                         </StackPanel>
                                             <!-- Header chip row: right-aligned, so with one chip it
                                                  sits on the header's right edge and with both they
                                                  line up side by side from that edge — the status
                                                  chip first, the reset chip keeping the edge. Beside the
-                                                 status chip, or beside the API-cost caption and the
-                                                 refresh-failed badge, the reset chip drops its label
+                                                 status chip, or beside the API-cost caption, the
+                                                 reset chip drops its label
                                                  (ShowHeaderChipLabels). The
                                                  status chip is always icon only; its tooltip and
                                                  automation name carry the full text. MinHeight="16" on each chip's inner
@@ -777,8 +776,9 @@
                             Style="{StaticResource BorderlessIconButtonStyle}"
                             Padding="8,9"
                             Command="{Binding RefreshCommand}"
+                            Click="OnRefreshClicked"
                             ToolTipService.ToolTip="{loc:Localize Key=Tooltip_Refresh}">
-                            <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                            <FontIcon x:Name="RefreshGlyph" Glyph="&#xE72C;" FontSize="14" />
                         </Button>
                         <Button
                             Grid.Column="3"

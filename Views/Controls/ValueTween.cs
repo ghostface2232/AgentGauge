@@ -21,6 +21,12 @@ internal sealed class ValueTween(Action render)
     /// <summary>The value to draw this frame.</summary>
     public double Current { get; private set; }
 
+    /// <summary>Whether a tween is in flight.</summary>
+    public bool IsRunning => _running;
+
+    /// <summary>The eased share (0-1) of the running tween covered so far.</summary>
+    public double Progress { get; private set; }
+
     /// <summary>
     /// Moves toward <paramref name="target"/>. Only a change to the same row's value eases:
     /// the first value a control receives, and the first after it is rebound to another row
@@ -42,6 +48,7 @@ internal sealed class ValueTween(Action render)
 
         _from = Current;
         _to = target;
+        Progress = 0;
         _clock.Restart();
         if (!_running)
         {
@@ -88,7 +95,8 @@ internal sealed class ValueTween(Action render)
         }
         else
         {
-            Current = _from + (_to - _from) * EaseOut(t);
+            Progress = EaseOut(t);
+            Current = _from + (_to - _from) * Progress;
         }
         render();
     }

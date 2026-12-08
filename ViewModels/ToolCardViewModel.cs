@@ -176,10 +176,12 @@ public sealed partial class ToolCardViewModel : ObservableObject
     // One chip: the blue balance, which the expiry warning replaces in place once it applies.
     public bool ShowResetBalanceChip => HasResetBalance && !HasResetCreditWarning;
 
-    // The header's left run does not trim, so a labelled reset chip clips what ends it: the
-    // refresh-failed badge, which matters more than the chip's wording.
+    // The header's left run does not trim, so a labelled reset chip clips what ends it. Beside
+    // the API-cost caption that is already the case while a refresh shows its ring, and
+    // following the ring would make the chip change shape on every refresh, so the cost
+    // caption alone drops the label.
     public bool ShowHeaderChipLabels => !((HasResetCreditWarning || HasResetBalance)
-        && (HasServiceStatus || (HasApiCost && ShowsRefreshIssueBadge)));
+        && (HasServiceStatus || HasApiCost));
 
     public string WarningResetCreditsText => ShowHeaderChipLabels
         ? Loc.Format("ResetCredit_Label", ResetCreditRemaining) : ResetCreditRemaining;

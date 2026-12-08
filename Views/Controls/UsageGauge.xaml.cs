@@ -25,6 +25,7 @@ public sealed partial class UsageGauge : UserControl
     private const double StrokeThickness = 7.0;
 
     private readonly ValueTween _tween;
+    private readonly FillBlend _fill = new();
 
     public UsageGauge()
     {
@@ -80,12 +81,17 @@ public sealed partial class UsageGauge : UserControl
     }
 
     private static void OnFillBrushChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        => ((UsageGauge)d).FillPath.Stroke = (Brush?)e.NewValue;
+    {
+        var gauge = (UsageGauge)d;
+        gauge._fill.Begin(e.OldValue as Brush, e.NewValue as Brush, gauge._tween);
+        gauge.FillPath.Stroke = gauge._fill.Resolve(gauge.FillBrush, gauge._tween);
+    }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => RebuildArcs();
 
     private void RebuildArcs()
     {
+        FillPath.Stroke = _fill.Resolve(FillBrush, _tween);
         var width = ActualWidth;
         var height = ActualHeight;
         if (width <= 0 || height <= 0)
