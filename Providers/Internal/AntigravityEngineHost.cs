@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using Gauge.Services;
 
 namespace Gauge.Providers.Internal;
@@ -84,8 +85,10 @@ internal sealed class AntigravityEngineHost : IDisposable
             process.Resume();
 
             var client = Client();
-            var deadline = DateTime.UtcNow + ReadyTimeout;
-            while (DateTime.UtcNow < deadline)
+            // Monotonic, so a clock step cannot stretch the window and keep a dead engine
+            // (and the host gate) held for minutes.
+            var started = Stopwatch.GetTimestamp();
+            while (Stopwatch.GetElapsedTime(started) < ReadyTimeout)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!process.IsAlive)
