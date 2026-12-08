@@ -69,17 +69,18 @@ public struct UsageBurndown: Sendable, Equatable {
         guard valid.count >= minimumSamples, let first = valid.first, let last = valid.last else { return nil }
         let span = last.capturedAt.timeIntervalSince(first.capturedAt)
         guard span > 0 else { return nil }
+        let idealCurve: ((Date) -> Double)?
+        if showsIdeal, let reset = window.resetTime, let duration = window.duration {
+            idealCurve = WeeklyPaceTimeline.makeExpectedElapsedCurve(
+                reset: reset, duration: duration, model: model, profile: profile, calendar: calendar)
+        } else {
+            idealCurve = nil
+        }
         return UsageBurndown(points: valid.map { sample in
-            var ideal: Double?
-            if showsIdeal, let reset = window.resetTime, let duration = window.duration {
-                ideal = 1 - WeeklyPaceTimeline.expectedElapsedRatio(
-                    at: sample.capturedAt, reset: reset, duration: duration,
-                    model: model, profile: profile, calendar: calendar)
-            }
-            return Point(
+            Point(
                 x: sample.capturedAt.timeIntervalSince(first.capturedAt) / span,
                 remaining: 1 - sample.usedRatio,
-                idealRemaining: ideal,
+                idealRemaining: idealCurve.map { 1 - $0(sample.capturedAt) },
                 sample: sample)
         })
     }

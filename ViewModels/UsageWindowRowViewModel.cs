@@ -177,7 +177,10 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
     public partial UsageWeekdayProfile? WeekdayProfile { get; set; }
 
     partial void OnPaceModelChanged(WeeklyPaceModel value) => ApplyPaceModel();
-    partial void OnWeekdayProfileChanged(UsageWeekdayProfile? value) => ApplyPaceModel();
+    partial void OnWeekdayProfileChanged(UsageWeekdayProfile? value)
+    {
+        if (PaceModel == WeeklyPaceModel.Automatic) ApplyPaceModel();
+    }
 
     private void ApplyPaceModel()
     {
@@ -263,7 +266,7 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
     // under a stationary pointer instead of dropping the caption back to the reset text.
     private double? _hoverX;
     private string? _hoverCaption;
-    public string CaptionText => _dailyHoverCaption ?? _hoverCaption ?? ResetText;
+    public string CaptionText => _hoverCaption ?? _dailyHoverCaption ?? ResetText;
     partial void OnResetTextChanged(string value) => OnPropertyChanged(nameof(CaptionText));
     partial void OnBurndownChanged(IReadOnlyList<BurndownPoint> value) => HoverBurndown(HasBurndown ? _hoverX : null);
 

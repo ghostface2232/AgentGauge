@@ -39,6 +39,40 @@ public sealed class UsageBurndownTests
     }
 
     [Fact]
+    public void BillingCycleIntegratesLaterWeekdaysOnlyOnce()
+    {
+        var now = new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
+        var window = WeeklyWindow with { Type = UsageWindowType.BillingCycle, Duration = TimeSpan.FromDays(30) };
+        UsageSample[] samples = [new(now.AddHours(-3), .30), new(now.AddMinutes(-90), .32), new(now, .35)];
+        var weights = new TrackedWeekdayWeights();
+        var profile = new UsageWeekdayProfile(weights, UsageWeekdayProfile.MinimumDaysObserved);
+
+        var points = UsageBurndown.Build(window, samples, now, WeeklyPaceModel.Automatic, profile, TimeZoneInfo.Utc);
+
+        // The cycle includes 20 workdays. All samples precede its first Thursday.
+        Assert.Equal(new double?[] { 1 - 33.0 / 480, 1 - 34.5 / 480, 1 - 36.0 / 480 },
+            points.Select(point => point.IdealRemaining));
+        Assert.Equal(4, weights.ThursdayReads);
+    }
+
+    [Theory]
+    [InlineData(WeeklyPaceModel.Uniform, false)]
+    [InlineData(WeeklyPaceModel.WorkDays, false)]
+    [InlineData(WeeklyPaceModel.Automatic, true)]
+    public void ChangingWeekdayProfileRebuildsOnlyForAutomatic(WeeklyPaceModel model, bool rebuilds)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var row = new UsageWindowRowViewModel(WeeklyWindow with { ResetTime = now.AddDays(2) }) { PaceModel = model };
+        row.UpdateBurndown([new(now.AddHours(-2), .30), new(now.AddHours(-1), .32), new(now, .35)]);
+        Assert.True(row.HasBurndown);
+        var before = row.Burndown;
+
+        row.WeekdayProfile = new UsageWeekdayProfile(WeeklyPaceTimeline.WorkDayWeights, UsageWeekdayProfile.MinimumDaysObserved);
+
+        Assert.Equal(rebuilds, !ReferenceEquals(before, row.Burndown));
+    }
+
+    [Fact]
     public void WorkDaysMatchesUniformForFiveHourWindow()
     {
         var now = WeeklyReset.AddHours(-47);
@@ -175,6 +209,20 @@ public sealed class UsageBurndownTests
     }
 
     [Fact]
+    public void BurndownHoverTakesPrecedenceOverDailySegment()
+    {
+        var row = new UsageWindowRowViewModel(Window) { Burndown = UsageBurndown.Build(Window, Samples, Now) };
+        row.HoverDailySegment("Selected day");
+        Assert.Equal("Selected day", row.CaptionText);
+
+        row.HoverBurndown(1);
+        Assert.Contains("40%", row.CaptionText);
+
+        row.HoverBurndown(null);
+        Assert.Equal("Selected day", row.CaptionText);
+    }
+
+    [Fact]
     public void UnknownDurationOmitsIdealAndHoverRestoresLatestCaption()
     {
         var row = new UsageWindowRowViewModel(Window);
@@ -189,5 +237,23 @@ public sealed class UsageBurndownTests
         row.Burndown = [];
         row.HoverBurndown(.5);
         Assert.Equal("new reset", row.CaptionText);
+    }
+
+    private sealed class TrackedWeekdayWeights : IReadOnlyList<double>
+    {
+        public int ThursdayReads { get; private set; }
+        public int Count => WeeklyPaceTimeline.WorkDayWeights.Count;
+
+        public double this[int index]
+        {
+            get
+            {
+                if (index == (int)DayOfWeek.Thursday) ThursdayReads++;
+                return WeeklyPaceTimeline.WorkDayWeights[index];
+            }
+        }
+
+        public IEnumerator<double> GetEnumerator() => WeeklyPaceTimeline.WorkDayWeights.GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

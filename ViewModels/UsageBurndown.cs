@@ -37,11 +37,12 @@ public static class UsageBurndown
         if (valid.Count < MinimumSamples) return [];
         var span = (valid[^1].CapturedAt - valid[0].CapturedAt).TotalSeconds;
         if (span <= 0) return [];
+        var idealCurve = showsIdeal ? WeeklyPaceTimeline.CreateExpectedElapsedCurve(
+            window.ResetTime!.Value, window.Duration!.Value, model, profile, zone) : null;
         return valid.Select(s => new BurndownPoint(
             (s.CapturedAt - valid[0].CapturedAt).TotalSeconds / span,
             1 - s.UsedRatio,
-            showsIdeal ? 1 - WeeklyPaceTimeline.ExpectedElapsedRatio(
-                s.CapturedAt, window.ResetTime!.Value, window.Duration!.Value, model, profile, zone) : null,
+            idealCurve is null ? null : 1 - idealCurve(s.CapturedAt),
             s)).ToList();
     }
 

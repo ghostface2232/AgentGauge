@@ -254,6 +254,19 @@ public sealed class UsageHistoryStore : IUsageHistoryRecorder, IUsageHistorySour
     /// </summary>
     private History LoadHistory(string? tool = null)
     {
+        try
+        {
+            return ReadHistory(tool);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticsLog.Write("history", $"Usage history hydration failed: {ex.GetType().Name}");
+            return new History();
+        }
+    }
+
+    private History ReadHistory(string? tool)
+    {
         var now = _time.GetUtcNow();
         var since = (now - MemoryTailSpan).ToUnixTimeMilliseconds();
         var profileSince = (now - ProfileSpan).ToUnixTimeMilliseconds();

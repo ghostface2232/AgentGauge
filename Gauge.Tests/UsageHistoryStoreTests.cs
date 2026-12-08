@@ -26,6 +26,44 @@ public sealed class UsageHistoryStoreTests : IDisposable
         Assert.False(Directory.Exists(_dir));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedHydrationPublishesOnceAndKeepsRecording(bool warmFirst)
+    {
+        var queries = 0;
+        var ready = 0;
+        var window = UsageWindowType.FiveHour.ToString();
+        var lookback = TimeSpan.FromHours(1);
+        using var store = new UsageHistoryStore(_dir, _time, onHydrationRead: () =>
+        {
+            queries++;
+            throw new OverflowException();
+        });
+        store.Ready += (_, _) => ready++;
+
+        if (warmFirst)
+        {
+            store.Warm();
+            Assert.Equal(1, ready);
+            Assert.Empty(store.GetRecent("Codex", window, lookback));
+            Assert.Null(store.GetWeekdayProfile("Codex", window));
+        }
+        else
+        {
+            store.Record(Snapshot("Codex", .2, _time.Now.AddMinutes(-10)));
+            Assert.Equal(1, ready);
+        }
+
+        store.Record(Snapshot("Codex", .4, _time.Now));
+        store.Warm();
+
+        Assert.Equal(1, queries);
+        Assert.Equal(1, ready);
+        Assert.Equal(warmFirst ? new[] { .4 } : new[] { .2, .4 },
+            store.GetRecent("Codex", window, lookback).Select(sample => sample.UsedRatio));
+    }
+
     [Fact]
     public async Task ReadsReturnWhileWarmIsPausedAndConcurrentRecordIsAppliedOnce()
     {
