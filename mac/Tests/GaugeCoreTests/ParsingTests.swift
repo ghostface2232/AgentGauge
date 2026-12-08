@@ -135,6 +135,23 @@ final class CodexParserTests: XCTestCase {
         XCTAssertNil(payload.resetCredits)
     }
 
+    func testFreePlanThirtyDayWindowIsABillingCycle() throws {
+        let json = """
+        { "plan_type": "free",
+          "rate_limit": {
+            "primary_window": { "used_percent": 11, "reset_at": 1795536525, "limit_window_seconds": 2592000 },
+            "secondary_window": null } }
+        """
+        let payload = try CodexUsageParser.payload(from: Data(json.utf8))
+        XCTAssertEqual(payload.plan, "Free")
+        XCTAssertEqual(payload.windows.map(\.type), [.billingCycle])
+        XCTAssertEqual(payload.windows[0].duration, 2_592_000)
+
+        let reply = #"{"id":2,"result":{"rateLimits":{"planType":"free","primary":{"usedPercent":11,"windowDurationMins":43200}}}}"#
+        let appServer = try XCTUnwrap(CodexUsageParser.appServerPayload(from: Data(reply.utf8)))
+        XCTAssertEqual(appServer.windows.map(\.type), [.billingCycle])
+    }
+
     func testCodexProTiersUseMarketedNames() throws {
         let cases = ["prolite": "Pro 100", "pro": "Pro 200", "promax": "Pro 500", "PROMAX": "Pro 500", "plus": "Plus"]
         for (raw, expected) in cases {

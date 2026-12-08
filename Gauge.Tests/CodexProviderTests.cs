@@ -201,6 +201,32 @@ public sealed class CodexProviderTests
     }
 
     [Fact]
+    public async Task FreePlanThirtyDayWindowIsABillingCycle()
+    {
+        const string json = """
+        {
+          "plan_type": "free",
+          "rate_limit": {
+            "primary_window": { "used_percent": 11, "reset_at": 1795536525, "limit_window_seconds": 2592000 },
+            "secondary_window": null
+          }
+        }
+        """;
+
+        var snapshot = await Snapshot(json, Available("t"));
+
+        Assert.Equal("Free", snapshot.Plan);
+        var window = Assert.Single(snapshot.Windows);
+        Assert.Equal(UsageWindowType.BillingCycle, window.Type);
+        Assert.Equal(TimeSpan.FromDays(30), window.Duration);
+        Assert.Equal(0.11, window.UsedRatio, 4);
+
+        var appServer = CodexProvider.ParseAppServer(
+            """{"id":2,"result":{"rateLimits":{"planType":"free","primary":{"usedPercent":11,"windowDurationMins":43200}}}}""");
+        Assert.Equal(UsageWindowType.BillingCycle, Assert.Single(appServer!.Value.Windows).Type);
+    }
+
+    [Fact]
     public async Task WindowPositionsMaySwapWithoutChangingTheirTypes()
     {
         const string json = """
@@ -351,7 +377,7 @@ public sealed class CodexProviderTests
     [InlineData("""{ "plan_type": "plus" }""")]                                   // rate_limit renamed
     [InlineData("""{ "rate_limit": { "primary_window": { "reset_at": 1 } } }""")] // used_percent absent
     [InlineData("""{ "rate_limit": { "primary_window": { "used_percent": "x" } } }""")] // wrong type
-    [InlineData("""{ "rate_limit": { "primary_window": { "used_percent": 5, "limit_window_seconds": 2592000 } } }""")] // unknown duration
+    [InlineData("""{ "rate_limit": { "primary_window": { "used_percent": 5, "limit_window_seconds": 86400 } } }""")] // unknown duration
     [InlineData("""{"rate_limit":{"primary_window":{"used_percent":5,"limit_window_seconds":18000},"secondary_window":{"used_percent":25,"limit_window_seconds":3600}}}""")]
     public async Task AReportedAccountWindowThatCannotBeReadFailsTheRefresh(string json)
         => await Assert.ThrowsAsync<UsageResponseShapeException>(() => Snapshot(json, Available("t")));

@@ -373,10 +373,13 @@ public sealed class CodexProvider : UsageProviderBase
     private static DateTimeOffset? UnixTime(long? epoch) =>
         epoch is >= -62135596800 and <= 253402300799 ? DateTimeOffset.FromUnixTimeSeconds(epoch.Value) : null;
 
+    // The Free plan reports a single fixed 30-day window whose reset is not on a calendar
+    // boundary (observed live by CodexBar); it is a cycle quota, not a rolling 5h/weekly one.
     private static UsageWindowType? ClassifyWindow(long durationSeconds) => durationSeconds switch
     {
         5 * 60 * 60 => UsageWindowType.FiveHour,
         7 * 24 * 60 * 60 => UsageWindowType.Weekly,
+        30 * 24 * 60 * 60 => UsageWindowType.BillingCycle,
         _ => null,
     };
 

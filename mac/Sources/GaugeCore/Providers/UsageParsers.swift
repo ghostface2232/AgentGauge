@@ -263,10 +263,13 @@ public enum CodexUsageParser {
             duration: duration)
     }
 
+    // The Free plan reports a single fixed 30-day window whose reset is not on a calendar
+    // boundary (observed live by CodexBar); it is a cycle quota, not a rolling 5h/weekly one.
     private static func classify(_ seconds: Int64) -> UsageWindowType? {
         switch seconds {
         case 5 * 3600: .fiveHour
         case 7 * 86_400: .weekly
+        case 30 * 86_400: .billingCycle
         default: nil
         }
     }
