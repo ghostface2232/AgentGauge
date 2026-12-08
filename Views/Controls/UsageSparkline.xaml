@@ -8,5 +8,10 @@
     <Grid Background="{ThemeResource ControlFillColorTransparentBrush}">
         <Polyline x:Name="Ideal" Stroke="{ThemeResource TextFillColorTertiaryBrush}" StrokeThickness="1" StrokeDashArray="2,2" />
         <Polyline x:Name="Actual" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1.5" />
+        <!-- Marks the sample the hover caption is reading out; shown only while it is. -->
+        <Canvas x:Name="HoverLayer" Visibility="Collapsed" IsHitTestVisible="False">
+            <Line x:Name="HoverGuide" Stroke="{ThemeResource TextFillColorTertiaryBrush}" StrokeThickness="1" />
+            <Ellipse x:Name="HoverDot" Width="5" Height="5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+        </Canvas>
     </Grid>
 </UserControl>

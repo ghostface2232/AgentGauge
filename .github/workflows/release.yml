@@ -58,7 +58,7 @@ jobs:
           }
 
       - name: Run tests
-        run: dotnet test Gauge.Tests/Gauge.Tests.csproj -c Release
+        run: dotnet test --project Gauge.Tests/Gauge.Tests.csproj -c Release
 
       - name: Install Inno Setup 6
         run: choco install innosetup --version=6.7.1 --no-progress -y

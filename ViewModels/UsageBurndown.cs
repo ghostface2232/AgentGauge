@@ -9,7 +9,9 @@ public static class UsageBurndown
     public const int MinimumSamples = 3;
     public static readonly TimeSpan Lookback = TimeSpan.FromHours(6);
 
-    public static IReadOnlyList<BurndownPoint> Build(UsageWindow window, IReadOnlyList<UsageSample> samples, DateTimeOffset now)
+    public static IReadOnlyList<BurndownPoint> Build(
+        UsageWindow window, IReadOnlyList<UsageSample> samples, DateTimeOffset now,
+        WeeklyPaceModel model = WeeklyPaceModel.Uniform, UsageWeekdayProfile? profile = null, TimeZoneInfo? zone = null)
     {
         var valid = samples.Where(s => s.CapturedAt <= now && s.CapturedAt >= now - Lookback
             && double.IsFinite(s.UsedRatio) && s.UsedRatio is >= 0 and <= 1)
@@ -20,7 +22,7 @@ public static class UsageBurndown
         DateTimeOffset? start = window is { ResetTime: { } reset, Duration: { } duration }
             && duration > TimeSpan.Zero && reset - now <= duration
             && duration.Ticks <= reset.UtcTicks ? reset - duration : null;
-        var ideal = start is not null && window.ResetTime > now;
+        var showsIdeal = start is not null && window.ResetTime > now;
         if (start is { } cycleStart) valid.RemoveAll(s => s.CapturedAt < cycleStart);
         // Never join the end of an old allowance to the beginning of a fresh one. Only a
         // real cycle boundary splits: a provider recomputing its own utilization slightly
@@ -35,10 +37,12 @@ public static class UsageBurndown
         if (valid.Count < MinimumSamples) return [];
         var span = (valid[^1].CapturedAt - valid[0].CapturedAt).TotalSeconds;
         if (span <= 0) return [];
+        var idealCurve = showsIdeal ? WeeklyPaceTimeline.CreateExpectedElapsedCurve(
+            window.ResetTime!.Value, window.Duration!.Value, model, profile, zone) : null;
         return valid.Select(s => new BurndownPoint(
             (s.CapturedAt - valid[0].CapturedAt).TotalSeconds / span,
             1 - s.UsedRatio,
-            ideal && start is { } origin ? Math.Clamp(1 - (s.CapturedAt - origin).TotalSeconds / window.Duration!.Value.TotalSeconds, 0, 1) : null,
+            idealCurve is null ? null : 1 - idealCurve(s.CapturedAt),
             s)).ToList();
     }
 

@@ -337,6 +337,8 @@ public sealed partial class UsageViewModel : ObservableObject
 
     private bool IsVisible(string name) => _registry is null || _registry.IsActive(name);
 
+    public void ReapplyCachedUsage() => Apply(_lastState);
+
     public void Apply(UsageState state)
     {
         _lastState = state;

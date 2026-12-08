@@ -256,10 +256,17 @@ public partial class App : Application
         // History is additive analytics beside the last-known cache: live readings are
         // appended so trend/ETA features have data; a broken history DB never blocks startup.
         _historyStore = new UsageHistoryStore();
-        var historyStore = _historyStore;
-        _ = Task.Run(historyStore.Warm);
         _viewModel = new UsageViewModel(_toolRegistry, _historyStore, AllEnabledToolsSignedOut,
             signInFor: key => _settingsViewModel?.Authentication.FirstOrDefault(card => card.Key == key));
+        var historyStore = _historyStore;
+        var historyDispatcher = DispatcherQueue.GetForCurrentThread();
+        historyStore.Ready += (_, _) => historyDispatcher.TryEnqueue(() =>
+        {
+            if (_historyStore != historyStore) return;
+            _viewModel?.ReapplyCachedUsage();
+            _popover?.RefreshUsageLayout();
+        });
+        _ = Task.Run(historyStore.Warm);
         _viewModel.SetViewMode(_viewMode);
         _viewModel.SetDisplayBasis(_displayBasis);
         _viewModel.SetStatusTarget(_statusTarget);

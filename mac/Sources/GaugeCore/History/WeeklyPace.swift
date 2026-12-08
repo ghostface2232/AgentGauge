@@ -71,6 +71,36 @@ public enum WeeklyPaceTimeline {
     /// integration short; anything longer uses the uniform spread.
     public static let maximumDuration: TimeInterval = 366 * 86_400
 
+    static func expectedElapsedRatio(
+        at: Date, reset: Date, duration: TimeInterval,
+        model: WeeklyPaceModel, profile: UsageWeekdayProfile?, calendar: Calendar
+    ) -> Double {
+        makeExpectedElapsedCurve(reset: reset, duration: duration, model: model, profile: profile, calendar: calendar)(at)
+    }
+
+    static func makeExpectedElapsedCurve(
+        reset: Date, duration: TimeInterval, model: WeeklyPaceModel,
+        profile: UsageWeekdayProfile?, calendar: Calendar
+    ) -> (Date) -> Double {
+        let uniform: (Date) -> Double = { at in
+            min(max((duration - reset.timeIntervalSince(at)) / duration, 0), 1)
+        }
+        guard duration >= minimumDuration, duration <= maximumDuration else { return uniform }
+        let weights: [Double]
+        switch model {
+        case .uniform:
+            return uniform
+        case .workDays:
+            weights = workDayWeights
+        case .automatic:
+            guard let profile, profile.isSufficient else { return uniform }
+            weights = profile.weights
+        }
+        return makeWeightedCurve(
+            start: reset.addingTimeInterval(-duration), end: reset, weights: weights, calendar: calendar)
+            ?? uniform
+    }
+
     /// The weighted time from `start` to `now` as a share of the weighted time from `start`
     /// to `end`, where each instant is weighted by `weights[its local weekday]` in
     /// `calendar`'s time zone. Nil when the whole cycle carries no weight (nothing is
@@ -79,12 +109,20 @@ public enum WeeklyPaceTimeline {
     public static func elapsedRatio(
         start: Date, now: Date, end: Date, weights: [Double], calendar: Calendar
     ) -> Double? {
+        makeWeightedCurve(start: start, end: end, weights: weights, calendar: calendar)?(now)
+    }
+
+    private static func makeWeightedCurve(
+        start: Date, end: Date, weights: [Double], calendar: Calendar
+    ) -> ((Date) -> Double)? {
         guard weights.count == 7, end > start else { return nil }
         let total = weightedSeconds(from: start, to: end, weights: weights, calendar: calendar)
         guard total > 0 else { return nil }
-        let clamped = min(max(now, start), end)
-        let elapsed = weightedSeconds(from: start, to: clamped, weights: weights, calendar: calendar)
-        return min(max(elapsed / total, 0), 1)
+        return { now in
+            let clamped = min(max(now, start), end)
+            let elapsed = weightedSeconds(from: start, to: clamped, weights: weights, calendar: calendar)
+            return min(max(elapsed / total, 0), 1)
+        }
     }
 
     // Integrates the weight over [from, to] one local calendar day at a time, so a segment

@@ -765,7 +765,7 @@ struct UsageRow: View {
             // ETA row otherwise, so a quota with counts never adds a near-empty line.
             let day = focusedDay ?? hoveredDay
             let dailyCaption = details.dailySegments.first { $0.id == day }?.description
-            let caption = dailyCaption ?? hoverText ?? details.reset
+            let caption = hoverText ?? dailyCaption ?? details.reset
             let hasCaption = !caption.isEmpty
             let trailing = details.pace ?? details.counts
             let countsBelow = details.pace != nil ? details.counts : nil

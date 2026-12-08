@@ -18,10 +18,12 @@ public sealed class UsageBar : UserControl
     private const double SegmentGap = 2;
     private readonly Canvas _canvas = new();
     private readonly Brush _hitAreaBrush = new SolidColorBrush(Colors.Transparent);
+    private readonly ValueTween _tween;
     private int _selected = -1;
 
     public UsageBar()
     {
+        _tween = new ValueTween(Draw);
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
         VerticalContentAlignment = VerticalAlignment.Stretch;
         Content = _canvas;
@@ -30,12 +32,20 @@ public sealed class UsageBar : UserControl
         PointerExited += (_, _) => SelectSegment(-1);
         GotFocus += (_, _) => SelectSegment(0);
         LostFocus += (_, _) => SelectSegment(-1);
-        Unloaded += (_, _) => SelectSegment(-1);
-        DataContextChanged += (_, _) => UpdateDescription();
+        Unloaded += (_, _) =>
+        {
+            if (_tween.Finish()) Draw();
+            SelectSegment(-1);
+        };
+        DataContextChanged += (_, _) =>
+        {
+            if (_tween.Detach()) Draw();
+            UpdateDescription();
+        };
     }
 
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
-        nameof(Value), typeof(double), typeof(UsageBar), new PropertyMetadata(0d, Changed));
+        nameof(Value), typeof(double), typeof(UsageBar), new PropertyMetadata(0d, ValueChanged));
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
 
     public static readonly DependencyProperty FillProperty = DependencyProperty.Register(
@@ -61,6 +71,13 @@ public sealed class UsageBar : UserControl
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args)
         => ((UsageBar)sender).Redraw();
 
+    private static void ValueChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        var bar = (UsageBar)sender;
+        bar._tween.Retarget((double)args.NewValue, bar.DataContext);
+        bar.Redraw();
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new UsageBarAutomationPeer(this);
 
     private sealed class UsageBarAutomationPeer(UsageBar owner) : FrameworkElementAutomationPeer(owner)
@@ -71,9 +88,18 @@ public sealed class UsageBar : UserControl
 
     private void Redraw()
     {
+        Draw();
+        if (_selected >= (Segments?.Count ?? 0)) SelectSegment(-1);
+        UpdateDescription();
+    }
+
+    // Geometry only: each tween frame lands here, so it must not call back into the row.
+    private void Draw()
+    {
         _canvas.Children.Clear();
         _canvas.Background = Background;
-        var value = double.IsFinite(Value) ? Math.Clamp(Value / 100, 0, 1) : 0;
+        var shown = _tween.Current;
+        var value = double.IsFinite(shown) ? Math.Clamp(shown / 100, 0, 1) : 0;
         AddTrack(0, ActualWidth, Track, 1, new CornerRadius(4));
         var segmented = Segments is { Count: > 0 };
         IsTabStop = segmented;
@@ -106,8 +132,6 @@ public sealed class UsageBar : UserControl
             // The provider's total still determines the fill. Only measured dates get hit targets.
             AddTrack(x + unattributedGap, unattributedWidth - unattributedGap, Fill, 0.5, new CornerRadius(2, 4, 4, 2));
         }
-        if (_selected >= (Segments?.Count ?? 0)) SelectSegment(-1);
-        UpdateDescription();
     }
 
     private void AddTrack(double x, double width, Brush? brush, double opacity, CornerRadius radius)
@@ -140,7 +164,8 @@ public sealed class UsageBar : UserControl
     {
         if (Segments is not { Count: > 0 } segments || ActualWidth <= 0) return;
         var position = args.GetCurrentPoint(this).Position.X / ActualWidth;
-        var start = Basis == UsageDisplayBasis.Remaining ? Value / 100 : 0;
+        // Mid-tween the segments are drawn at the eased value, so hit-test against that.
+        var start = Basis == UsageDisplayBasis.Remaining ? _tween.Current / 100 : 0;
         for (var i = 0; i < segments.Count; i++)
         {
             var end = start + segments[i].UsedRatio;

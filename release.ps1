@@ -53,7 +53,7 @@ try {
 }
 
 Write-Host "==> Running tests..." -ForegroundColor Cyan
-dotnet test (Join-Path $root 'Gauge.Tests\Gauge.Tests.csproj') -c Release --nologo
+dotnet test --project (Join-Path $root 'Gauge.Tests\Gauge.Tests.csproj') -c Release
 if ($LASTEXITCODE -ne 0) { throw "dotnet test failed ($LASTEXITCODE)" }
 
 Write-Host "==> Building installer for $tag..." -ForegroundColor Cyan

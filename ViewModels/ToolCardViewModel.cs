@@ -133,7 +133,7 @@ public sealed partial class ToolCardViewModel : ObservableObject
     /// <summary>
     /// How multi-day windows' quota is expected to spread across the week (the pace
     /// caption's reference curve). App-wide like <see cref="DisplayBasis"/>; pushed to every
-    /// row so rows created later inherit it and existing rows re-derive their caption.
+    /// row so rows created later inherit it and existing rows re-derive their pace and sparkline.
     /// </summary>
     [ObservableProperty]
     public partial WeeklyPaceModel PaceModel { get; set; } = WeeklyPaceModel.Uniform;
@@ -395,10 +395,8 @@ public sealed partial class ToolCardViewModel : ObservableObject
         for (var index = 0; index < windows.Count; index++)
         {
             var window = windows[index];
-            // The weekday profile behind the automatic pace model, and the ETA from the
-            // recorded burn rate. Both history reads are memory-backed after the first, so
-            // this stays cheap on the UI thread. The profile is set before Update so an
-            // existing row derives its caption once, against the current profile.
+            // History reads here are memory-only and return no data until the store is
+            // ready. Set the weekday profile before Update so the refreshed caption uses it.
             var profile = _history?.GetWeekdayProfile(historyKey, window.Key);
             var existing = Windows.FirstOrDefault(r => r.Key == window.Key);
             if (existing is null)
@@ -421,8 +419,7 @@ public sealed partial class ToolCardViewModel : ObservableObject
             }
             var samples = _history?.GetRecent(historyKey, window.Key, UsageBurndown.Lookback) ?? [];
             existing.EtaText = UsageEtaClassifier.ForRow(window, samples);
-            // The row re-resolves any active hover against the new points itself.
-            existing.Burndown = UsageBurndown.Build(window, samples, DateTimeOffset.UtcNow);
+            existing.UpdateBurndown(samples);
             existing.DailySegments = window.Type == UsageWindowType.Weekly
                 ? UsageDailyBreakdown.Build(window,
                     _history?.GetRecent(historyKey, window.Key, UsageDailyBreakdown.Lookback) ?? [],

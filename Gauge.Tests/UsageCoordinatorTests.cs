@@ -466,7 +466,7 @@ public sealed class UsageCoordinatorTests
     [InlineData(ToolKind.Antigravity, 2)]
     [InlineData(ToolKind.Codex, 0)]
     [InlineData(ToolKind.ClaudeCode, 0)]
-    [InlineData(ToolKind.GitHubCopilot, 0)]
+    [InlineData(ToolKind.GitHubCopilot, 2)]
     public void OnlyProcessSpawningProvidersHaveAPopoverOpenCostFloor(ToolKind tool, int minutes)
     {
         Assert.Equal(TimeSpan.FromMinutes(minutes), UsageCoordinator.ForcedIntervalFor(tool));

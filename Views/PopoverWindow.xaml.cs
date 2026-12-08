@@ -12,7 +12,6 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Foundation;
 using Windows.Graphics;
-using Windows.UI.ViewManagement;
 using WinRT.Interop;
 
 namespace Gauge.Views;
@@ -55,7 +54,6 @@ public sealed partial class PopoverWindow : Window
 
     private readonly nint _hwnd;
     private readonly NativeMethods.SUBCLASSPROC _windowSubclassProc;
-    private readonly UISettings _uiSettings = new();
     private bool _isShown;
     private long _lastHiddenAtTick;
     private bool _notificationOptionsExpanded;
@@ -527,6 +525,13 @@ public sealed partial class PopoverWindow : Window
 
     private void PlayShowAnimation()
     {
+        if (!MotionPreference.AnimationsEnabled)
+        {
+            SlideTransform.Y = 0;
+            RootHost.Opacity = 1;
+            return;
+        }
+
         SlideTransform.Y = SlideOffsetY;
         RootHost.Opacity = 0;
 
@@ -621,7 +626,7 @@ public sealed partial class PopoverWindow : Window
         NotificationKindRowsTransform.Y = currentOffset;
         NotificationOptionsGlyphRotation.Angle = currentRotation;
 
-        if (!_uiSettings.AnimationsEnabled || expandedHeight <= 0)
+        if (!MotionPreference.AnimationsEnabled || expandedHeight <= 0)
         {
             ApplyNotificationOptionsEndState(expand);
             return;
@@ -812,6 +817,12 @@ public sealed partial class PopoverWindow : Window
         }
         PositionAndResize(CurrentViewHeightDip);
 
+        if (!MotionPreference.AnimationsEnabled)
+        {
+            CompleteViewTransition();
+            return;
+        }
+
         var duration = new Duration(TimeSpan.FromMilliseconds(durationMs));
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var storyboard = new Storyboard();
@@ -827,6 +838,16 @@ public sealed partial class PopoverWindow : Window
         {
             if (!ReferenceEquals(_viewTransitionStoryboard, storyboard)) return;
             _viewTransitionStoryboard = null;
+            CompleteViewTransition();
+        };
+        // The completion handler deliberately ignores stale storyboards. Register this
+        // one as the active transition before starting it; otherwise the identity check
+        // always fails and _isViewTransitioning remains true forever, disabling Back.
+        _viewTransitionStoryboard = storyboard;
+        storyboard.Begin();
+
+        void CompleteViewTransition()
+        {
             outgoing.Visibility = Visibility.Collapsed;
             outgoing.Opacity = 1;
             outgoingTransform.X = 0;
@@ -838,12 +859,7 @@ public sealed partial class PopoverWindow : Window
             // drops those events while transitioning, so settle on the real height once
             // the incoming view has had a layout pass of its own.
             if (_isShown) RootHost.DispatcherQueue.TryEnqueue(ResizeToContent);
-        };
-        // The completion handler deliberately ignores stale storyboards. Register this
-        // one as the active transition before starting it; otherwise the identity check
-        // always fails and _isViewTransitioning remains true forever, disabling Back.
-        _viewTransitionStoryboard = storyboard;
-        storyboard.Begin();
+        }
     }
 
     private void ResetToUsageView()
@@ -1006,7 +1022,7 @@ public sealed partial class PopoverWindow : Window
 
         private void BeginFadeOut()
         {
-            if (_bar is null)
+            if (_bar is null || !MotionPreference.AnimationsEnabled)
             {
                 _scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
                 return;
@@ -1435,6 +1451,15 @@ public sealed partial class PopoverWindow : Window
             var fromX = t.X;
             var fromY = t.Y;
             StopAnimation(el);
+            if (!MotionPreference.AnimationsEnabled)
+            {
+                // Same order as the animated path, just without the travel: the completion
+                // still runs only after the card sits at its slot.
+                t.X = x;
+                t.Y = y;
+                completed?.Invoke();
+                return;
+            }
 
             var sb = new Storyboard();
             sb.Children.Add(Anim(t, "X", fromX, x));

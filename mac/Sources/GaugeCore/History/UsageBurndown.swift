@@ -10,7 +10,7 @@ public struct UsageBurndown: Sendable, Equatable {
         public var x: Double
         /// Remaining fraction of the quota at this reading, in [0, 1].
         public var remaining: Double
-        /// Remaining fraction an even spend over the cycle would leave at this reading's
+        /// Remaining fraction the pace model would leave at this reading's
         /// time; nil when the cycle is not known or no longer live.
         public var idealRemaining: Double?
         public var sample: UsageSample
@@ -28,7 +28,10 @@ public struct UsageBurndown: Sendable, Equatable {
     public var hasIdealLine: Bool { points.allSatisfy { $0.idealRemaining != nil } }
 
     /// The plot for `window`, or nil when there are not enough usable readings to draw one.
-    public static func build(window: UsageWindow, samples: [UsageSample], now: Date = Date()) -> UsageBurndown? {
+    public static func build(
+        window: UsageWindow, samples: [UsageSample], now: Date = Date(),
+        model: WeeklyPaceModel = .uniform, profile: UsageWeekdayProfile? = nil, calendar: Calendar = .current
+    ) -> UsageBurndown? {
         let cutoff = now.addingTimeInterval(-lookback)
         // Ordered by capture time with ties kept in input order, then one reading per instant.
         var valid: [UsageSample] = []
@@ -46,11 +49,9 @@ public struct UsageBurndown: Sendable, Equatable {
         // only the ideal line needs the cycle to still be live, since it is drawn against
         // that reset.
         var cycleStart: Date?
-        var duration: TimeInterval = 0
         if let reset = window.resetTime, let length = window.duration, length > 0,
            reset.timeIntervalSince(now) <= length {
             cycleStart = reset.addingTimeInterval(-length)
-            duration = length
         }
         let showsIdeal = cycleStart != nil && (window.resetTime.map { $0 > now } ?? false)
         if let cycleStart { valid.removeAll { $0.capturedAt < cycleStart } }
@@ -68,15 +69,18 @@ public struct UsageBurndown: Sendable, Equatable {
         guard valid.count >= minimumSamples, let first = valid.first, let last = valid.last else { return nil }
         let span = last.capturedAt.timeIntervalSince(first.capturedAt)
         guard span > 0 else { return nil }
+        let idealCurve: ((Date) -> Double)?
+        if showsIdeal, let reset = window.resetTime, let duration = window.duration {
+            idealCurve = WeeklyPaceTimeline.makeExpectedElapsedCurve(
+                reset: reset, duration: duration, model: model, profile: profile, calendar: calendar)
+        } else {
+            idealCurve = nil
+        }
         return UsageBurndown(points: valid.map { sample in
-            var ideal: Double?
-            if showsIdeal, let cycleStart {
-                ideal = min(max(1 - sample.capturedAt.timeIntervalSince(cycleStart) / duration, 0), 1)
-            }
-            return Point(
+            Point(
                 x: sample.capturedAt.timeIntervalSince(first.capturedAt) / span,
                 remaining: 1 - sample.usedRatio,
-                idealRemaining: ideal,
+                idealRemaining: idealCurve.map { 1 - $0(sample.capturedAt) },
                 sample: sample)
         })
     }

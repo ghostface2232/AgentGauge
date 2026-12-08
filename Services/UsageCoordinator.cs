@@ -455,10 +455,14 @@ public sealed class UsageCoordinator : IDisposable
     /// language server, waits for it to answer, and tears the process tree down again. Without a floor every tray click spawns one, which the 10-second debounce
     /// does not prevent. Ten minutes of drift is the periodic cadence anyway, so a two-minute
     /// floor costs no meaningful freshness; the refresh button bypasses the floor.
+    ///
+    /// GitHub Copilot's read starts with a `gh auth token` process (which may touch the
+    /// credential store) before its GET. Its quotas are monthly and its cadence 15 minutes,
+    /// so the same two-minute floor stops a process per tray click at no visible cost.
     /// </summary>
     internal static TimeSpan ForcedIntervalFor(ToolKind tool) => tool switch
     {
-        ToolKind.Antigravity => TimeSpan.FromMinutes(2),
+        ToolKind.Antigravity or ToolKind.GitHubCopilot => TimeSpan.FromMinutes(2),
         _ => TimeSpan.Zero,
     };
 

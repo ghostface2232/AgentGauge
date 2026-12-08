@@ -58,10 +58,11 @@ public enum ToolKind: String, Codable, CaseIterable, Sendable, Identifiable {
 
     /// The minimum gap between popover-open reads. Zero for every tool whose read is one HTTP
     /// GET; Antigravity's read launches (and tears down) a language server when the app is
-    /// closed, so without a floor every click on the menu bar item would spawn one. Explicit
-    /// user actions and a wake bypass it.
+    /// closed, so without a floor every click on the menu bar item would spawn one. GitHub
+    /// Copilot's read starts with a `gh auth token` process, and its quotas are monthly, so it
+    /// gets the same floor. Explicit user actions and a wake bypass it.
     public var forcedRefreshFloor: TimeInterval {
-        self == .antigravity ? 120 : 0
+        self == .antigravity || self == .githubCopilot ? 120 : 0
     }
 
     /// Public Statuspage-compatible service health page; nil means none is polled.

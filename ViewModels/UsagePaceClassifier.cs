@@ -54,7 +54,7 @@ public static class UsagePaceClassifier
         // restates the bar — so the caption is dropped and the ETA/reset lines carry the row.
         if (window.UsedRatio >= 1) return string.Empty;
 
-        var expectedRatio = ExpectedRatio(current, reset, duration, model, profile, zone) ?? elapsedRatio;
+        var expectedRatio = WeeklyPaceTimeline.ExpectedElapsedRatio(current, reset, duration, model, profile, zone);
 
         // Positive means reserve, negative means deficit, measured in percentage points
         // of the full quota. No other window or history lane participates in this value.
@@ -62,26 +62,5 @@ public static class UsagePaceClassifier
         var difference = (int)Math.Round(-ahead * 100, MidpointRounding.AwayFromZero);
         return difference == 0 ? Loc.Get("Pace_OnPace")
             : Loc.Format(difference > 0 ? "Pace_Reserve" : "Pace_Deficit", Math.Abs(difference));
-    }
-
-    // The share of the cycle's quota expected to be spent by now under the chosen model, or
-    // null where the model does not apply and the uniform spread stands.
-    private static double? ExpectedRatio(
-        DateTimeOffset now, DateTimeOffset reset, TimeSpan duration,
-        WeeklyPaceModel model, UsageWeekdayProfile? profile, TimeZoneInfo? zone)
-    {
-        if (duration < WeeklyPaceTimeline.MinimumDuration || duration > WeeklyPaceTimeline.MaximumDuration) return null;
-        // The cycle start is derived only for a duration inside the bounds above, so the
-        // subtraction cannot underflow DateTimeOffset (the caller's invariant) and the
-        // day-by-day walk in WeeklyPaceTimeline stays short.
-        var start = reset - duration;
-        var weights = model switch
-        {
-            WeeklyPaceModel.WorkDays => WeeklyPaceTimeline.WorkDayWeights,
-            WeeklyPaceModel.Automatic when profile is { IsSufficient: true } => profile.Weights,
-            _ => null,
-        };
-        return weights is null ? null
-            : WeeklyPaceTimeline.ElapsedRatio(start, now, reset, weights, zone ?? TimeZoneInfo.Local);
     }
 }

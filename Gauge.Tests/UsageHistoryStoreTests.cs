@@ -14,6 +14,187 @@ public sealed class UsageHistoryStoreTests : IDisposable
     private readonly MutableTime _time = new(new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
+    public void ReadsBeforeWarmDoNotQueryOrCreateTheDatabase()
+    {
+        var queries = 0;
+        using var store = new UsageHistoryStore(_dir, _time, onHydrationRead: () => queries++);
+        var window = UsageWindowType.FiveHour.ToString();
+
+        Assert.Empty(store.GetRecent("Codex", window, TimeSpan.FromHours(1)));
+        Assert.Null(store.GetWeekdayProfile("Codex", window));
+        Assert.Equal(0, queries);
+        Assert.False(Directory.Exists(_dir));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedHydrationPublishesOnceAndKeepsRecording(bool warmFirst)
+    {
+        var queries = 0;
+        var ready = 0;
+        var window = UsageWindowType.FiveHour.ToString();
+        var lookback = TimeSpan.FromHours(1);
+        using var store = new UsageHistoryStore(_dir, _time, onHydrationRead: () =>
+        {
+            queries++;
+            throw new OverflowException();
+        });
+        store.Ready += (_, _) => ready++;
+
+        if (warmFirst)
+        {
+            store.Warm();
+            Assert.Equal(1, ready);
+            Assert.Empty(store.GetRecent("Codex", window, lookback));
+            Assert.Null(store.GetWeekdayProfile("Codex", window));
+        }
+        else
+        {
+            store.Record(Snapshot("Codex", .2, _time.Now.AddMinutes(-10)));
+            Assert.Equal(1, ready);
+        }
+
+        store.Record(Snapshot("Codex", .4, _time.Now));
+        store.Warm();
+
+        Assert.Equal(1, queries);
+        Assert.Equal(1, ready);
+        Assert.Equal(warmFirst ? new[] { .4 } : new[] { .2, .4 },
+            store.GetRecent("Codex", window, lookback).Select(sample => sample.UsedRatio));
+    }
+
+    [Fact]
+    public async Task ReadsReturnWhileWarmIsPausedAndConcurrentRecordIsAppliedOnce()
+    {
+        using (var seed = new UsageHistoryStore(_dir, _time))
+        {
+            seed.Record(Snapshot("Codex", .2, _time.Now.AddMinutes(-10)));
+        }
+        var hydrationStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resumeHydration = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var recordStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var store = new UsageHistoryStore(_dir, _time, TimeZoneInfo.Utc, onHydrationRead: () =>
+        {
+            hydrationStarted.SetResult();
+            resumeHydration.Task.GetAwaiter().GetResult();
+        });
+        var ready = 0;
+        store.Ready += (_, _) => Interlocked.Increment(ref ready);
+        var window = UsageWindowType.FiveHour.ToString();
+        var lookback = TimeSpan.FromHours(1);
+        var warm = Task.Run(store.Warm);
+        var record = Task.CompletedTask;
+        try
+        {
+            await hydrationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            record = Task.Run(() =>
+            {
+                recordStarted.SetResult();
+                store.Record(Snapshot("Codex", .4, _time.Now));
+            });
+            await recordStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var result = await Task.Run(() =>
+                (store.GetRecent("Codex", window, lookback), store.GetWeekdayProfile("Codex", window)))
+                .WaitAsync(TimeSpan.FromSeconds(1));
+            Assert.Empty(result.Item1);
+            Assert.Null(result.Item2);
+            Assert.Equal(0, Volatile.Read(ref ready));
+        }
+        finally
+        {
+            resumeHydration.SetResult();
+            await Task.WhenAll(warm, record);
+        }
+
+        Assert.Equal(new[] { .2, .4 }, store.GetRecent("Codex", window, lookback).Select(s => s.UsedRatio));
+        AssertWeights(Assert.IsType<UsageWeekdayProfile>(store.GetWeekdayProfile("Codex", window)), monday: .2);
+        Assert.Equal(1, ready);
+    }
+
+    [Fact]
+    public void WarmLoadsTheTailAndWeekdayProfilesInOneQuery()
+    {
+        using (var seed = new UsageHistoryStore(_dir, _time))
+        {
+            foreach (var age in new[] { 27, 9, 7, 1 })
+            {
+                var day = _time.Now.AddDays(-age);
+                RecordBothWindows(day, .1, .2);
+                RecordBothWindows(day.AddHours(1), .3, .6);
+            }
+
+            void RecordBothWindows(DateTimeOffset capturedAt, double fiveHour, double weekly)
+            {
+                var snapshot = Snapshot("Codex", fiveHour, capturedAt);
+                seed.Record(snapshot with
+                {
+                    Windows =
+                    [
+                        snapshot.Windows[0],
+                        new UsageWindow { Type = UsageWindowType.Weekly, Label = "Weekly", UsedRatio = weekly },
+                    ],
+                });
+            }
+        }
+
+        var queries = 0;
+        var ready = 0;
+        using var store = new UsageHistoryStore(_dir, _time, TimeZoneInfo.Utc, onHydrationRead: () => queries++);
+        store.Ready += (_, _) => ready++;
+        store.Warm();
+        store.Warm();
+
+        Assert.Equal(1, queries);
+        Assert.Equal(1, ready);
+        var expectedTimes = new[] { _time.Now.AddDays(-7), _time.Now.AddDays(-1) }
+            .SelectMany(day => new[] { day, day.AddHours(1) });
+        CheckWindow(UsageWindowType.FiveHour, .1, .3, .2);
+        CheckWindow(UsageWindowType.Weekly, .2, .6, .4);
+
+        void CheckWindow(UsageWindowType type, double first, double second, double delta)
+        {
+            var tail = store.GetRecent("Codex", type.ToString(), TimeSpan.FromDays(28));
+            Assert.Equal(expectedTimes, tail.Select(s => s.CapturedAt));
+            Assert.Equal(new[] { first, second, first, second }, tail.Select(s => s.UsedRatio));
+            var profile = Assert.IsType<UsageWeekdayProfile>(store.GetWeekdayProfile("Codex", type.ToString()));
+            Assert.Equal(4, profile.DaysObserved);
+            AssertWeights(profile, sunday: delta, monday: delta, tuesday: delta, saturday: delta);
+        }
+    }
+
+    [Fact]
+    public void RecordBeforeWarmPublishesOnceAndIncludesTheSampleOnce()
+    {
+        using (var seed = new UsageHistoryStore(_dir, _time))
+        {
+            seed.Record(Snapshot("Codex", .2, _time.Now.AddMinutes(-10)));
+        }
+        var queries = 0;
+        var ready = 0;
+        var window = UsageWindowType.FiveHour.ToString();
+        var lookback = TimeSpan.FromHours(1);
+        using var store = new UsageHistoryStore(_dir, _time, TimeZoneInfo.Utc, onHydrationRead: () => queries++);
+        store.Ready += (_, _) =>
+        {
+            ready++;
+            Assert.Equal(new[] { .2, .4 }, store.GetRecent("Codex", window, lookback).Select(s => s.UsedRatio));
+        };
+
+        // SQLite stores milliseconds, so a capture with finer precision must also deduplicate.
+        store.Record(Snapshot("Codex", .4, _time.Now.AddTicks(1)));
+        store.Warm();
+
+        Assert.Equal(1, ready);
+        Assert.Equal(1, queries);
+        Assert.Equal(2, CountRows());
+        Assert.Equal(new[] { .2, .4 }, store.GetRecent("Codex", window, lookback).Select(s => s.UsedRatio));
+        var profile = Assert.IsType<UsageWeekdayProfile>(store.GetWeekdayProfile("Codex", window));
+        Assert.Equal(1, profile.DaysObserved);
+        AssertWeights(profile, monday: .2);
+    }
+
+    [Fact]
     public void DifferentLoginsInTheSameProfileKeepSeparateHistoryAfterReopening()
     {
         var alice = Snapshot("Codex#profile", .2, _time.Now) with { HistoryIdentity = "alice" };
@@ -24,6 +205,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
             store.Record(bob);
         }
         using var reopened = new UsageHistoryStore(_dir, _time);
+        reopened.Warm();
         var window = UsageWindowType.FiveHour.ToString();
         Assert.Equal(.2, Assert.Single(reopened.GetRecent(alice.HistoryKey, window, TimeSpan.FromHours(1))).UsedRatio);
         Assert.Equal(.8, Assert.Single(reopened.GetRecent(bob.HistoryKey, window, TimeSpan.FromHours(1))).UsedRatio);
@@ -51,6 +233,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
             store.Record(switched);
         }
         using var reopened = new UsageHistoryStore(_dir, _time);
+        reopened.Warm();
         Assert.Equal(new[] { .1, .2, .3 }, reopened.GetRecent(current.HistoryKey, window, lookback).Select(s => s.UsedRatio));
         Assert.Equal(.3, Assert.Single(reopened.GetRecent(switched.HistoryKey, window, lookback)).UsedRatio);
         Assert.Empty(reopened.GetRecent(legacy.HistoryKey, window, lookback));
@@ -107,6 +290,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
         }
 
         using var reopened = new UsageHistoryStore(_dir, _time);
+        reopened.Warm();
         var samples = reopened.GetRecent("Codex", UsageWindowType.FiveHour.ToString(), TimeSpan.FromHours(1));
         var ratio = Assert.Single(samples).UsedRatio;
         Assert.Equal(0.40, ratio, 3);
@@ -125,6 +309,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
         }
 
         using var reopened = new UsageHistoryStore(_dir, _time);
+        reopened.Warm();
         Assert.Equal(captured.AddHours(2), Recent(reopened));
 
         static DateTimeOffset? Recent(UsageHistoryStore store) => Assert.Single(
@@ -159,6 +344,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
         // Reopen so this assertion is backed by the recreated SQLite file rather than
         // the first store's in-memory tail, which is populated even when disk writes fail.
         using var reopened = new UsageHistoryStore(_dir, _time);
+        reopened.Warm();
         var samples = reopened.GetRecent("Codex", UsageWindowType.FiveHour.ToString(), TimeSpan.FromHours(1));
         var ratio = Assert.Single(samples).UsedRatio;
         Assert.Equal(0.25, ratio, 3);
@@ -293,6 +479,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
         using (var store = new UsageHistoryStore(_dir, _time, TimeZoneInfo.Utc))
         {
             // Hydrated from the database: the same shape as before the restart.
+            store.Warm();
             var hydrated = store.GetWeekdayProfile("Codex", UsageWindowType.FiveHour.ToString())!;
             Assert.Equal(2, hydrated.DaysObserved);
             AssertWeights(hydrated, monday: 0.20, tuesday: 0.10);
@@ -358,6 +545,7 @@ public sealed class UsageHistoryStoreTests : IDisposable
         }
 
         using var reopened = new UsageHistoryStore(_dir, _time, TimeZoneInfo.Utc);
+        reopened.Warm();
         Assert.Equal(new int?[] { 2, 2, balanceAfterDrop, balanceAfterDrop },
             reopened.GetRecent("Codex", window, TimeSpan.FromHours(1)).Select(s => s.ResetCredits));
         AssertWeights(reopened.GetWeekdayProfile("Codex", window)!, monday: expected);
