@@ -247,10 +247,37 @@ public sealed class PopoverXamlContractTests
 
         Assert.Contains("NotificationExpandDurationMs = 180", source, StringComparison.Ordinal);
         Assert.Contains("NotificationCollapseDurationMs = 140", source, StringComparison.Ordinal);
-        Assert.Contains("_uiSettings.AnimationsEnabled", source, StringComparison.Ordinal);
+        Assert.Contains("MotionPreference.AnimationsEnabled || expandedHeight <= 0", source, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(_notificationOptionsStoryboard, storyboard)", source, StringComparison.Ordinal);
         Assert.Contains("ControlPoint1 = new Point(0.23, 1)", source, StringComparison.Ordinal);
         Assert.Contains("ControlPoint2 = new Point(0.32, 1)", source, StringComparison.Ordinal);
+    }
+
+    // Lexical tripwire like CultureContractTests: the OS does not suppress explicit
+    // storyboards or frame callbacks, so each place that starts one needs its own check.
+    [Fact]
+    public void EveryCodeDrivenAnimationConsultsTheReducedMotionSetting()
+    {
+        var views = Path.Combine(RepoRoot(), "Views");
+        foreach (var file in Directory.EnumerateFiles(views, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(file);
+            var starts = Count(source, ".Begin();") + Count(source, "CompositionTarget.Rendering +=");
+            var checks = Count(source, "MotionPreference.AnimationsEnabled");
+            Assert.True(checks >= starts,
+                $"{Path.GetRelativePath(views, file)}: {starts} animation start(s), {checks} reduced-motion check(s)");
+        }
+
+        static int Count(string text, string token)
+        {
+            var count = 0;
+            for (var i = text.IndexOf(token, StringComparison.Ordinal); i >= 0;
+                 i = text.IndexOf(token, i + token.Length, StringComparison.Ordinal))
+            {
+                count++;
+            }
+            return count;
+        }
     }
 
     private static string RepoRoot()

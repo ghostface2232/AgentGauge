@@ -11,7 +11,8 @@ namespace Gauge.Views.Controls;
 /// whose length is the <see cref="Percent"/> (0–100). Only the ring is drawn here; the
 /// caller stacks the number/percent text over the center. The fill color comes from
 /// <see cref="FillBrush"/> (the caller binds it to the usage level), and the geometry is
-/// rebuilt whenever the control is resized or a property changes.
+/// rebuilt whenever the control is resized or a property changes. A new percent on the same
+/// row eases the fill arc from the previous one (<see cref="ValueTween"/>).
 /// </summary>
 public sealed partial class UsageGauge : UserControl
 {
@@ -23,9 +24,16 @@ public sealed partial class UsageGauge : UserControl
     private const double TotalSweepDegrees = 270.0;
     private const double StrokeThickness = 7.0;
 
+    private readonly ValueTween _tween;
+
     public UsageGauge()
     {
+        _tween = new ValueTween(RebuildArcs);
         InitializeComponent();
+        Unloaded += (_, _) =>
+        {
+            if (_tween.Finish()) RebuildArcs();
+        };
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new UsageGaugeAutomationPeer(this);
@@ -40,7 +48,7 @@ public sealed partial class UsageGauge : UserControl
 
     public static readonly DependencyProperty PercentProperty = DependencyProperty.Register(
         nameof(Percent), typeof(double), typeof(UsageGauge),
-        new PropertyMetadata(0.0, OnVisualChanged));
+        new PropertyMetadata(0.0, OnPercentChanged));
 
     public static readonly DependencyProperty FillBrushProperty = DependencyProperty.Register(
         nameof(FillBrush), typeof(Brush), typeof(UsageGauge),
@@ -60,8 +68,12 @@ public sealed partial class UsageGauge : UserControl
         set => SetValue(FillBrushProperty, value);
     }
 
-    private static void OnVisualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        => ((UsageGauge)d).RebuildArcs();
+    private static void OnPercentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var gauge = (UsageGauge)d;
+        gauge._tween.Retarget((double)e.NewValue, gauge.DataContext);
+        gauge.RebuildArcs();
+    }
 
     private static void OnFillBrushChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((UsageGauge)d).FillPath.Stroke = (Brush?)e.NewValue;
@@ -89,7 +101,8 @@ public sealed partial class UsageGauge : UserControl
 
         TrackPath.Data = BuildArc(centerX, centerY, radius, StartAngleDegrees, TotalSweepDegrees);
 
-        var percent = Math.Clamp(Percent, 0.0, 100.0);
+        var shown = _tween.Current;
+        var percent = double.IsFinite(shown) ? Math.Clamp(shown, 0.0, 100.0) : 0.0;
         // Below ~half a percent the rounded cap alone is the whole mark; skip the arc so a
         // true zero shows an empty track rather than a stray dot.
         FillPath.Data = percent <= 0.5

@@ -10,6 +10,7 @@ namespace Gauge.Views.Controls;
 public sealed partial class UsageSparkline : UserControl
 {
     private const double Inset = 1;
+    private double? _hoverX;
     public UsageSparkline() => InitializeComponent();
     public static readonly DependencyProperty PointsProperty = DependencyProperty.Register(
         nameof(Points), typeof(IReadOnlyList<BurndownPoint>), typeof(UsageSparkline),
@@ -28,23 +29,48 @@ public sealed partial class UsageSparkline : UserControl
         if (Points is { Count: >= UsageBurndown.MinimumSamples } points)
             foreach (var p in points)
             {
-                var x = Inset + p.X * Math.Max(0, ActualWidth - 2 * Inset);
-                actual.Add(new Point(x, Inset + (1 - p.Remaining) * Math.Max(0, ActualHeight - 2 * Inset)));
+                actual.Add(ToCanvas(p.X, p.Remaining));
                 if (p.IdealRemaining is { } remaining)
-                    ideal.Add(new Point(x, Inset + (1 - remaining) * Math.Max(0, ActualHeight - 2 * Inset)));
+                    ideal.Add(ToCanvas(p.X, remaining));
             }
         Actual.Points = actual;
         Ideal.Points = ideal;
+        UpdateHoverMarker();
+    }
+    private Point ToCanvas(double x, double remaining) => new(
+        Inset + x * Math.Max(0, ActualWidth - 2 * Inset),
+        Inset + (1 - remaining) * Math.Max(0, ActualHeight - 2 * Inset));
+    // Resolves the same sample as the row's hover caption (UsageBurndown.Nearest over the
+    // same list and position), so the marker and the caption always describe one reading.
+    private void UpdateHoverMarker()
+    {
+        if (_hoverX is not { } x || Points is not { Count: >= UsageBurndown.MinimumSamples } points
+            || UsageBurndown.Nearest(points, x) is not { } sample)
+        {
+            HoverLayer.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var at = ToCanvas(sample.X, sample.Remaining);
+        HoverGuide.X1 = HoverGuide.X2 = at.X;
+        HoverGuide.Y1 = 0;
+        HoverGuide.Y2 = ActualHeight;
+        Canvas.SetLeft(HoverDot, at.X - HoverDot.Width / 2);
+        Canvas.SetTop(HoverDot, at.Y - HoverDot.Height / 2);
+        HoverLayer.Visibility = Visibility.Visible;
     }
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
     {
-        if (DataContext is UsageWindowRowViewModel row && ActualWidth > 2 * Inset)
-            row.HoverBurndown((e.GetCurrentPoint(this).Position.X - Inset) / (ActualWidth - 2 * Inset));
+        if (ActualWidth <= 2 * Inset) return;
+        _hoverX = (e.GetCurrentPoint(this).Position.X - Inset) / (ActualWidth - 2 * Inset);
+        UpdateHoverMarker();
+        if (DataContext is UsageWindowRowViewModel row) row.HoverBurndown(_hoverX);
     }
     private void OnPointerExited(object sender, PointerRoutedEventArgs e) => ClearHover();
     private void OnUnloaded(object sender, RoutedEventArgs e) => ClearHover();
     private void ClearHover()
     {
+        _hoverX = null;
+        UpdateHoverMarker();
         if (DataContext is UsageWindowRowViewModel row) row.HoverBurndown(null);
     }
 }

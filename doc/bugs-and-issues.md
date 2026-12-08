@@ -48,7 +48,7 @@
 `Views/PopoverWindow.xaml` — 새로고침(:491-498), 설정 톱니(:499-506), 뒤로(:533-536), 연결 해제 X(:113-117), 서비스 추가(:713-719), 업데이트(:725-731) 버튼이 `FontIcon`만 포함해 UIA Name이 비어 있음(WinUI는 툴팁을 자동 승격하지 않음). `ToggleSwitch` 3개(의도적으로 On/Off 내용 비움)와 `ComboBox` 2개도 이름 없음 — 스크린 리더가 용도 없이 "토글 스위치/콤보 상자"만 낭독. 코드베이스가 패턴을 이미 알고 있으나(`NotificationOptionsButton`:577) 나머지에 미적용.
 **수정 방향**: 각 아이콘 버튼에 `AutomationProperties.Name="{loc:Localize …}"`, 스위치/콤보에 `Name` 또는 행 레이블 `LabeledBy`.
 
-### M6. 감소된 모션 설정이 알림 디스클로저 외 모든 애니메이션에서 무시됨
+### M6. 감소된 모션 설정이 알림 디스클로저 외 모든 애니메이션에서 무시됨 — ✅ 수정됨
 `AnimateNotificationOptions`만 `_uiSettings.AnimationsEnabled` 확인(`PopoverWindow.xaml.cs:527`). 표시 슬라이드인(:437-471), 사용량↔설정 전환(:638-688, `EnableDependentAnimation` X 이동 포함), 스크롤바 페이드(:848-880), 재정렬 시프트(:1211-1247)는 무조건 실행. 명시적 `Storyboard`는 OS 설정으로 자동 억제되지 않음.
 **수정 방향**: 모든 스토리보드를 `UISettings.AnimationsEnabled`로 게이트하고 끝 상태로 점프(디스클로저가 패턴 예시).
 
@@ -84,10 +84,10 @@
 ### L4. 히스토리 스토어 첫 `GetRecent`가 UI 스레드에서 SQLite 읽기
 `Services/UsageHistoryStore.cs:123-139` — 세션 첫 라이브 `Record` 전에 팝오버가 열리면(콜드 스타트의 정상 순서) `HydrateTailIfNeeded`의 SELECT가 UI 스레드에서 실행되고, `Record`가 WAL 쓰기 트랜잭션 동안 `_gate`를 쥐므로 UI 스레드가 그 뒤에서 블록 가능. "UI 스레드 읽기는 DB에 닿지 않는다"는 스펙 문구 위반. **수정**: 시작 시 백그라운드 선행 하이드레이션.
 
-### L5. 위임 엔진 준비 루프가 벽시계 시간 사용
+### L5. 위임 엔진 준비 루프가 벽시계 시간 사용 — ✅ 수정됨
 `Providers/Internal/AntigravityEngineHost.cs:88` — `DateTime.UtcNow` 데드라인은 프로젝트의 단조 시간 규칙 위반. NTP 스텝/수동 변경 시 15초 창이 임의로 늘어나 죽은 엔진을 수 분간 폴링하며 호스트 게이트를 점유(종료 시 `Dispose`가 대기). **수정**: `Stopwatch`/`TimeProvider.GetTimestamp`. (부수: `AntigravityDelegateReader` 요약 주석의 "warm reuse"가 실제 per-read 티어다운과 모순 — 주석 수정.)
 
-### L6. Copilot의 "비용 제로" 플로어가 팝오버 열 때마다 `gh auth token` 프로세스 스폰
+### L6. Copilot의 "비용 제로" 플로어가 팝오버 열 때마다 `gh auth token` 프로세스 스폰 — ✅ 수정됨
 `Services/UsageCoordinator.cs:323-327` + `Services/GitHubCliTokenReader.cs` — 플로어 0의 근거는 "읽기가 HTTP GET 1회인 프로바이더"인데 Copilot 읽기는 gh 프로세스 실행(키링/DPAPI 접근 가능) + GET. Antigravity 플로어가 존재하는 것과 같은 비용 계급(더 작을 뿐). **수정**: gh 토큰을 몇 분간 메모리 캐시하거나 소규모 플로어 부여.
 
 ### L7. "0분 후 초기화" 표시 및 시간 표기 비일관

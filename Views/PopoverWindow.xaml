@@ -344,6 +344,7 @@
                                                 Opacity="0.5"
                                                 FontSize="15"
                                                 Text="{Binding ApiCostText}"
+                                                Typography.NumeralAlignment="Tabular"
                                                 Style="{StaticResource CaptionTextBlockStyle}"
                                                 AutomationProperties.Name="{Binding ApiCostAccessibleName}"
                                                 ToolTipService.ToolTip="{Binding ApiCostDescription}"
@@ -452,6 +453,7 @@
                                                             VerticalAlignment="Center"
                                                             FontSize="11"
                                                             Text="{Binding WarningResetCreditsText}"
+                                                            Typography.NumeralAlignment="Tabular"
                                                             Foreground="{ThemeResource StatusChipTextBrush}"
                                                             Style="{StaticResource CaptionTextBlockStyle}" />
                                                     </ctrl:TextLeafPanel>
@@ -538,13 +540,17 @@
                                                                 <ctrl:UsageSparkline Grid.Column="1" Width="64" Height="16"
                                                                     VerticalAlignment="Center" Points="{Binding Burndown}"
                                                                     Visibility="{Binding IsSparklineVisible, Converter={StaticResource BoolToVis}}" />
-                                                                <!-- Always show the number, not color alone (accessibility). -->
+                                                                <!-- Always show the number, not color alone (accessibility).
+                                                                     Live numbers here and below use Pretendard's tabular
+                                                                     digits (its default ones are proportional), so a refresh
+                                                                     changes the digits without shifting their neighbours. -->
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Grid.Column="2"
                                                                     MinWidth="36"
                                                                     TextAlignment="Right"
                                                                     VerticalAlignment="Center"
                                                                     Text="{Binding PercentText}"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     Style="{StaticResource BodyStrongTextBlockStyle}" />
                                                             </Grid>
                                                             <ctrl:UsageBar Height="14" UseSystemFocusVisuals="True"
@@ -560,11 +566,13 @@
                                                                 </Grid.ColumnDefinitions>
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Text="{Binding CaptionText}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     ToolTipService.ToolTip="{Binding CaptionText, Converter={StaticResource EmptyToNull}}"
                                                                     Style="{StaticResource CaptionTextBlockStyle}" />
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Grid.Column="1"
                                                                     Text="{Binding PaceText}"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     ToolTipService.ToolTip="{loc:Localize Key=Tooltip_Pace}"
                                                                     Style="{StaticResource CaptionTextBlockStyle}"
                                                                     Visibility="{Binding HasPace, Converter={StaticResource BoolToVis}}" />
@@ -573,6 +581,7 @@
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Grid.Column="1"
                                                                     Text="{Binding CountsText}"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     Style="{StaticResource CaptionTextBlockStyle}"
                                                                     Visibility="{Binding ShowCountsInline, Converter={StaticResource BoolToVis}}" />
                                                             </Grid>
@@ -585,11 +594,13 @@
                                                                 <!-- Measured burn-rate projection ("2시간 후 소진 예상"). -->
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Text="{Binding EtaText}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     Style="{StaticResource CaptionTextBlockStyle}"
                                                                     Visibility="{Binding HasEta, Converter={StaticResource BoolToVis}}" />
                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                     Grid.Column="1"
                                                                     Text="{Binding CountsText}"
+                                                                    Typography.NumeralAlignment="Tabular"
                                                                     Style="{StaticResource CaptionTextBlockStyle}"
                                                                     Visibility="{Binding ShowCountsBelow, Converter={StaticResource BoolToVis}}" />
                                                             </Grid>
@@ -649,6 +660,7 @@
                                                                                     FontSize="26"
                                                                                     LineHeight="29"
                                                                                     Text="{Binding PercentNumber}"
+                                                                                    Typography.NumeralAlignment="Tabular"
                                                                                     Style="{StaticResource BodyStrongTextBlockStyle}" />
                                                                                 <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                                     HorizontalAlignment="Center"
@@ -666,6 +678,7 @@
                                                                             TextWrapping="Wrap"
                                                                             Opacity="0.7"
                                                                             Text="{Binding ResetText}"
+                                                                            Typography.NumeralAlignment="Tabular"
                                                                             Style="{StaticResource CaptionTextBlockStyle}" />
                                                                         <TextBlock AutomationProperties.AccessibilityView="Raw"
                                                                             HorizontalAlignment="Center"
@@ -673,6 +686,7 @@
                                                                             TextWrapping="Wrap"
                                                                             Opacity="0.7"
                                                                             Text="{Binding PaceText}"
+                                                                            Typography.NumeralAlignment="Tabular"
                                                                             ToolTipService.ToolTip="{loc:Localize Key=Tooltip_Pace}"
                                                                             Style="{StaticResource CaptionTextBlockStyle}"
                                                                             Visibility="{Binding HasPace, Converter={StaticResource BoolToVis}}" />
@@ -682,6 +696,7 @@
                                                                             TextWrapping="Wrap"
                                                                             Opacity="0.7"
                                                                             Text="{Binding EtaText}"
+                                                                            Typography.NumeralAlignment="Tabular"
                                                                             Style="{StaticResource CaptionTextBlockStyle}"
                                                                             Visibility="{Binding HasEta, Converter={StaticResource BoolToVis}}" />
                                                                     </StackPanel>
