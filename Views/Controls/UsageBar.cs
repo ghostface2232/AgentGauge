@@ -37,7 +37,11 @@ public sealed class UsageBar : UserControl
             if (_tween.Finish()) Draw();
             SelectSegment(-1);
         };
-        DataContextChanged += (_, _) => UpdateDescription();
+        DataContextChanged += (_, _) =>
+        {
+            if (_tween.Detach()) Draw();
+            UpdateDescription();
+        };
     }
 
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
@@ -160,7 +164,8 @@ public sealed class UsageBar : UserControl
     {
         if (Segments is not { Count: > 0 } segments || ActualWidth <= 0) return;
         var position = args.GetCurrentPoint(this).Position.X / ActualWidth;
-        var start = Basis == UsageDisplayBasis.Remaining ? Value / 100 : 0;
+        // Mid-tween the segments are drawn at the eased value, so hit-test against that.
+        var start = Basis == UsageDisplayBasis.Remaining ? _tween.Current / 100 : 0;
         for (var i = 0; i < segments.Count; i++)
         {
             var end = start + segments[i].UsedRatio;

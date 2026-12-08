@@ -34,6 +34,10 @@ public sealed partial class UsageGauge : UserControl
         {
             if (_tween.Finish()) RebuildArcs();
         };
+        DataContextChanged += (_, _) =>
+        {
+            if (_tween.Detach()) RebuildArcs();
+        };
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new UsageGaugeAutomationPeer(this);

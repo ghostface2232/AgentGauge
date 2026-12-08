@@ -35,6 +35,10 @@ public sealed partial class UsageSparkline : UserControl
             }
         Actual.Points = actual;
         Ideal.Points = ideal;
+        // The row forgets its hover position once the plot drops below the minimum
+        // (UsageWindowRowViewModel.OnBurndownChanged); forget it here too, or a plot that
+        // refills while the pointer never left would mark a point the caption no longer names.
+        if (Points is not { Count: >= UsageBurndown.MinimumSamples }) _hoverX = null;
         UpdateHoverMarker();
     }
     private Point ToCanvas(double x, double remaining) => new(

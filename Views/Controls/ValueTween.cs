@@ -50,6 +50,18 @@ internal sealed class ValueTween(Action render)
         }
     }
 
+    /// <summary>
+    /// Forgets the row after the control's DataContext changes, so its next value appears
+    /// at once. A recycled element whose new row has the same value raises no value callback,
+    /// and binding may update the value before or after DataContextChanged, so the owner
+    /// cannot be captured here; true if a tween was cut short.
+    /// </summary>
+    public bool Detach()
+    {
+        _hasValue = false;
+        return Finish();
+    }
+
     /// <summary>Jumps to the target and releases the frame callback; true if a tween was cut short.</summary>
     public bool Finish()
     {
