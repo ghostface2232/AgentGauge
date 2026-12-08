@@ -506,7 +506,7 @@ struct ToolCard: View {
         // refresh-failed icon, where its label would push the name and plan out of the row.
         let showsRefreshIssue = state.lastRefreshFailed && !showsStaleSignIn
             && (!windows.isEmpty || !supplementalUsage.isEmpty || heldResets > 0)
-        let chipLabels = !(heldResets > 0 && (status != nil || (apiCost != nil && showsRefreshIssue)))
+        let chipLabels = !(heldResets > 0 && (status != nil || apiCost != nil))
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             ToolLogoView(tool: state.tool)
                 .foregroundStyle(.primary)

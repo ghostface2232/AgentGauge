@@ -249,25 +249,26 @@ public sealed class ToolCardViewModelTests
     }
 
     [Fact]
-    public void ResetChipDropsItsLabelWhenTheApiCostAndARefreshFailureAreShown()
+    public void ResetChipDropsItsLabelBesideTheApiCost()
     {
         var card = new ToolCardViewModel(CachedWithDeadline(36));
         var cost = new ApiCostEstimate("Codex", 2026, 10, 12m, new TokenTotals(1, 0, 0, 0, 1), 0, [], DateTimeOffset.UtcNow);
         var changed = new List<string?>();
         card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        // Either one alone still fits beside the labelled chip.
-        card.ApplyApiCost(cost);
-        Assert.True(card.ShowHeaderChipLabels);
+        // A refresh-failed badge alone still fits beside the labelled chip.
         card.Update(CachedWithDeadline(36) with { LastRefreshFailed = true });
+        Assert.True(card.ShowHeaderChipLabels);
+
+        // The cost caption does not leave room for the refresh ring as well.
+        card.ApplyApiCost(cost);
         Assert.False(card.ShowHeaderChipLabels);
         Assert.Equal("2일", card.WarningResetCreditsText);
         Assert.Contains(nameof(ToolCardViewModel.ShowHeaderChipLabels), changed);
 
-        card.ApplyApiCost(null);
-        Assert.True(card.ShowHeaderChipLabels);
-        card.ApplyApiCost(cost);
         card.Update(CachedWithDeadline(36));
+        Assert.False(card.ShowHeaderChipLabels);
+        card.ApplyApiCost(null);
         Assert.True(card.ShowHeaderChipLabels);
     }
 

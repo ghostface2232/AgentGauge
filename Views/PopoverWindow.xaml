@@ -385,8 +385,8 @@
                                                  sits on the header's right edge and with both they
                                                  line up side by side from that edge — the status
                                                  chip first, the reset chip keeping the edge. Beside the
-                                                 status chip, or beside the API-cost caption and the
-                                                 refresh-failed badge, the reset chip drops its label
+                                                 status chip, or beside the API-cost caption, the
+                                                 reset chip drops its label
                                                  (ShowHeaderChipLabels). The
                                                  status chip is always icon only; its tooltip and
                                                  automation name carry the full text. MinHeight="16" on each chip's inner
