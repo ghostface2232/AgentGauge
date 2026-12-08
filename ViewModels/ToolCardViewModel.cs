@@ -133,7 +133,7 @@ public sealed partial class ToolCardViewModel : ObservableObject
     /// <summary>
     /// How multi-day windows' quota is expected to spread across the week (the pace
     /// caption's reference curve). App-wide like <see cref="DisplayBasis"/>; pushed to every
-    /// row so rows created later inherit it and existing rows re-derive their caption.
+    /// row so rows created later inherit it and existing rows re-derive their pace and sparkline.
     /// </summary>
     [ObservableProperty]
     public partial WeeklyPaceModel PaceModel { get; set; } = WeeklyPaceModel.Uniform;
@@ -421,8 +421,7 @@ public sealed partial class ToolCardViewModel : ObservableObject
             }
             var samples = _history?.GetRecent(historyKey, window.Key, UsageBurndown.Lookback) ?? [];
             existing.EtaText = UsageEtaClassifier.ForRow(window, samples);
-            // The row re-resolves any active hover against the new points itself.
-            existing.Burndown = UsageBurndown.Build(window, samples, DateTimeOffset.UtcNow);
+            existing.UpdateBurndown(samples);
             existing.DailySegments = window.Type == UsageWindowType.Weekly
                 ? UsageDailyBreakdown.Build(window,
                     _history?.GetRecent(historyKey, window.Key, UsageDailyBreakdown.Lookback) ?? [],

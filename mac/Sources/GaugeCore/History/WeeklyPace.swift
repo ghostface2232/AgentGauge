@@ -71,6 +71,27 @@ public enum WeeklyPaceTimeline {
     /// integration short; anything longer uses the uniform spread.
     public static let maximumDuration: TimeInterval = 366 * 86_400
 
+    static func expectedElapsedRatio(
+        at: Date, reset: Date, duration: TimeInterval,
+        model: WeeklyPaceModel, profile: UsageWeekdayProfile?, calendar: Calendar
+    ) -> Double {
+        let uniform = min(max((duration - reset.timeIntervalSince(at)) / duration, 0), 1)
+        guard duration >= minimumDuration, duration <= maximumDuration else { return uniform }
+        let weights: [Double]
+        switch model {
+        case .uniform:
+            return uniform
+        case .workDays:
+            weights = workDayWeights
+        case .automatic:
+            guard let profile, profile.isSufficient else { return uniform }
+            weights = profile.weights
+        }
+        return elapsedRatio(
+            start: reset.addingTimeInterval(-duration), now: at, end: reset, weights: weights, calendar: calendar)
+            ?? uniform
+    }
+
     /// The weighted time from `start` to `now` as a share of the weighted time from `start`
     /// to `end`, where each instant is weighted by `weights[its local weekday]` in
     /// `calendar`'s time zone. Nil when the whole cycle carries no weight (nothing is

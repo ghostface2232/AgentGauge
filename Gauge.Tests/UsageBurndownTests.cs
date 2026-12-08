@@ -9,6 +9,79 @@ public sealed class UsageBurndownTests
     private static UsageWindow Window => new() { Type = UsageWindowType.FiveHour, Label = "Session", UsedRatio = .6,
         Duration = TimeSpan.FromHours(5), ResetTime = Now.AddHours(2) };
     private static UsageSample[] Samples => [new(Now.AddHours(-2), .2), new(Now.AddHours(-1), .4), new(Now, .6)];
+    private static readonly DateTimeOffset WeeklyReset = new(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
+    private static UsageWindow WeeklyWindow => new() { Type = UsageWindowType.Weekly, Label = "Weekly", UsedRatio = .35,
+        Duration = TimeSpan.FromDays(7), ResetTime = WeeklyReset };
+
+    [Theory]
+    [InlineData(WeeklyPaceModel.Uniform, 14, 0.642857142857)]
+    [InlineData(WeeklyPaceModel.WorkDays, 14, 0.5)]
+    [InlineData(WeeklyPaceModel.Automatic, 13, 0.642857142857)]
+    [InlineData(WeeklyPaceModel.Automatic, 14, 0.5)]
+    public void WeeklyIdealFollowsPaceModel(WeeklyPaceModel model, int daysObserved, double expected)
+    {
+        var now = WeeklyReset.AddDays(-4.5);
+        UsageSample[] samples = [new(now.AddHours(-3), .30), new(now.AddMinutes(-90), .32), new(now, .35)];
+        var profile = new UsageWeekdayProfile(WeeklyPaceTimeline.WorkDayWeights, daysObserved);
+        var points = UsageBurndown.Build(WeeklyWindow, samples, now, model, profile, TimeZoneInfo.Utc);
+        Assert.Equal(3, points.Count);
+        Assert.Equal(expected, points[^1].IdealRemaining!.Value, 6);
+    }
+
+    [Fact]
+    public void WorkDaysIdealIsFlatOnSaturday()
+    {
+        var now = WeeklyReset.AddHours(-42);
+        UsageSample[] samples = [new(now.AddHours(-5), .30), new(now.AddHours(-3), .32), new(now, .35)];
+        var points = UsageBurndown.Build(WeeklyWindow, samples, now, WeeklyPaceModel.WorkDays, zone: TimeZoneInfo.Utc);
+        Assert.Equal(3, points.Count);
+        Assert.All(points, point => Assert.Equal(0.0, point.IdealRemaining));
+    }
+
+    [Fact]
+    public void WorkDaysMatchesUniformForFiveHourWindow()
+    {
+        var now = WeeklyReset.AddHours(-47);
+        var window = Window with { ResetTime = now.AddHours(2) };
+        UsageSample[] samples = [new(now.AddHours(-2), .2), new(now.AddHours(-1), .4), new(now, .6)];
+        var uniform = UsageBurndown.Build(window, samples, now, zone: TimeZoneInfo.Utc);
+        var workDays = UsageBurndown.Build(window, samples, now, WeeklyPaceModel.WorkDays, zone: TimeZoneInfo.Utc);
+        Assert.Equal(3, workDays.Count);
+        Assert.Equal(uniform.ToArray(), workDays.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingCycleMetadataOmitsIdealUnderWorkDays(bool missingReset)
+    {
+        var window = missingReset ? Window with { ResetTime = null } : Window with { Duration = null };
+        var points = UsageBurndown.Build(window, Samples, Now, WeeklyPaceModel.WorkDays, zone: TimeZoneInfo.Utc);
+        Assert.Equal(3, points.Count);
+        Assert.All(points, point => Assert.Null(point.IdealRemaining));
+    }
+
+    [Fact]
+    public void ChangingPaceModelAndProfileRebuildsExistingRow()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var window = WeeklyWindow with { ResetTime = now.AddDays(2) };
+        var row = new UsageWindowRowViewModel(window);
+        double[] later = new double[7];
+        later[(int)now.AddDays(1).ToLocalTime().DayOfWeek] = 1;
+        row.WeekdayProfile = new UsageWeekdayProfile(later, UsageWeekdayProfile.MinimumDaysObserved);
+        row.UpdateBurndown([new(now.AddHours(-2), .30), new(now.AddHours(-1), .32), new(now, .35)]);
+        Assert.Equal(2.0 / 7, row.Burndown[^1].IdealRemaining!.Value, 6);
+
+        row.PaceModel = WeeklyPaceModel.Automatic;
+        Assert.All(row.Burndown, point => Assert.Equal(1.0, point.IdealRemaining));
+
+        double[] earlier = new double[7];
+        earlier[(int)now.AddDays(-3).ToLocalTime().DayOfWeek] = 1;
+        row.WeekdayProfile = new UsageWeekdayProfile(earlier, UsageWeekdayProfile.MinimumDaysObserved);
+        Assert.Equal(3, row.Burndown.Count);
+        Assert.All(row.Burndown, point => Assert.Equal(0.0, point.IdealRemaining));
+    }
 
     [Theory]
     [InlineData(0)]

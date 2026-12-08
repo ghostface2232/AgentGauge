@@ -27,6 +27,24 @@ public static class WeeklyPaceTimeline
     /// </summary>
     public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(366);
 
+    internal static double ExpectedElapsedRatio(
+        DateTimeOffset at, DateTimeOffset reset, TimeSpan duration,
+        WeeklyPaceModel model, UsageWeekdayProfile? profile, TimeZoneInfo? zone = null)
+    {
+        var uniform = Math.Clamp((duration - (reset - at)).TotalSeconds / duration.TotalSeconds, 0, 1);
+        if (duration < MinimumDuration || duration > MaximumDuration || duration.Ticks > reset.UtcTicks)
+            return uniform;
+
+        var weights = model switch
+        {
+            WeeklyPaceModel.WorkDays => WorkDayWeights,
+            WeeklyPaceModel.Automatic when profile is { IsSufficient: true } => profile.Weights,
+            _ => null,
+        };
+        return weights is null ? uniform
+            : ElapsedRatio(reset.ToUniversalTime() - duration, at, reset, weights, zone ?? TimeZoneInfo.Local) ?? uniform;
+    }
+
     /// <summary>
     /// The weighted time from <paramref name="start"/> to <paramref name="now"/> as a share
     /// of the weighted time from <paramref name="start"/> to <paramref name="end"/>, where

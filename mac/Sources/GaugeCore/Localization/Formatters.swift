@@ -74,37 +74,14 @@ public enum PaceClassifier {
         // and a weekday model that expects nothing over a weekend must not reopen it.
         guard elapsedRatio >= minimumElapsedRatio, window.usedRatio < 1 else { return nil }
 
-        let expectedRatio = expectedRatio(
-            now: now, reset: reset, duration: duration, model: model, profile: profile, calendar: calendar)
-            ?? elapsedRatio
+        let expectedRatio = WeeklyPaceTimeline.expectedElapsedRatio(
+            at: now, reset: reset, duration: duration, model: model, profile: profile, calendar: calendar)
 
         // Positive is reserve, negative deficit, in percentage points of the whole quota.
         let ahead = min(max(window.usedRatio, 0), 1) - expectedRatio
         let difference = Int((-ahead * 100).rounded(.toNearestOrAwayFromZero))
         if difference == 0 { return L10n.get("Pace_OnPace") }
         return L10n.format(difference > 0 ? "Pace_Reserve" : "Pace_Deficit", abs(difference))
-    }
-
-    // The share of the cycle's quota expected to be spent by now under the chosen model, or
-    // nil where the model does not apply and the uniform spread stands.
-    private static func expectedRatio(
-        now: Date, reset: Date, duration: TimeInterval,
-        model: WeeklyPaceModel, profile: UsageWeekdayProfile?, calendar: Calendar
-    ) -> Double? {
-        guard duration >= WeeklyPaceTimeline.minimumDuration,
-              duration <= WeeklyPaceTimeline.maximumDuration else { return nil }
-        let weights: [Double]
-        switch model {
-        case .uniform:
-            return nil
-        case .workDays:
-            weights = WeeklyPaceTimeline.workDayWeights
-        case .automatic:
-            guard let profile, profile.isSufficient else { return nil }
-            weights = profile.weights
-        }
-        return WeeklyPaceTimeline.elapsedRatio(
-            start: reset.addingTimeInterval(-duration), now: now, end: reset, weights: weights, calendar: calendar)
     }
 }
 

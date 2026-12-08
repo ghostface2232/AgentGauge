@@ -16,9 +16,10 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
     // The provider's used fraction (unclamped), kept so the shown percent can be re-derived
     // when the display basis flips without waiting for the next refresh.
     private double _usedRatio;
-    // The last window as reported, kept so the pace caption can be re-derived when the pace
+    // The last window as reported, kept so the pace and sparkline can be re-derived when the pace
     // model or the weekday profile changes without waiting for the next refresh.
     private UsageWindow? _window;
+    private IReadOnlyList<UsageSample> _burndownSamples = [];
 
     public UsageWindowRowViewModel(UsageWindow window, UsageDisplayBasis displayBasis = UsageDisplayBasis.Used)
     {
@@ -162,7 +163,7 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
 
     /// <summary>
     /// App-wide weekly pace model, pushed here by the owning card. Changing it re-derives
-    /// the pace caption from the last reported window, so the settings dropdown takes effect
+    /// the pace and sparkline from the last reported window, so the settings dropdown takes effect
     /// without a refresh.
     /// </summary>
     [ObservableProperty]
@@ -175,8 +176,14 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
     [ObservableProperty]
     public partial UsageWeekdayProfile? WeekdayProfile { get; set; }
 
-    partial void OnPaceModelChanged(WeeklyPaceModel value) => ApplyPace();
-    partial void OnWeekdayProfileChanged(UsageWeekdayProfile? value) => ApplyPace();
+    partial void OnPaceModelChanged(WeeklyPaceModel value) => ApplyPaceModel();
+    partial void OnWeekdayProfileChanged(UsageWeekdayProfile? value) => ApplyPaceModel();
+
+    private void ApplyPaceModel()
+    {
+        ApplyPace();
+        RebuildBurndown();
+    }
 
     [ObservableProperty]
     public partial UsageLevel Level { get; set; }
@@ -227,6 +234,18 @@ public sealed partial class UsageWindowRowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSparklineVisible))]
     public partial IReadOnlyList<BurndownPoint> Burndown { get; set; } = [];
     public bool HasBurndown => Burndown.Count >= UsageBurndown.MinimumSamples;
+
+    public void UpdateBurndown(IReadOnlyList<UsageSample> samples)
+    {
+        _burndownSamples = samples;
+        RebuildBurndown();
+    }
+
+    private void RebuildBurndown()
+    {
+        if (_window is not null)
+            Burndown = UsageBurndown.Build(_window, _burndownSamples, DateTimeOffset.UtcNow, PaceModel, WeekdayProfile);
+    }
 
     /// <summary>
     /// App-wide sparkline preference, pushed here by the owning card. Hiding the sparkline

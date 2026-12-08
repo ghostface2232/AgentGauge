@@ -407,12 +407,13 @@ final class AppModel {
         let identity = state.snapshot?.historyIdentity
         let samples = historyReady
             ? history.recent(tool: account.tool, profileID: account.profileID, historyIdentity: identity, windowID: window.id) : []
-        let profile = historyReady && paceModel == .automatic
+        let model = paceModel
+        let profile = historyReady && model == .automatic
             ? history.weekdayProfile(tool: account.tool, profileID: account.profileID, historyIdentity: identity, windowID: window.id) : nil
-        details.pace = PaceClassifier.caption(for: window, now: now, model: paceModel, profile: profile)
+        details.pace = PaceClassifier.caption(for: window, now: now, model: model, profile: profile)
         details.eta = UsageEtaClassifier.caption(samples: samples, window: window, now: now)
         if showSparkline && effectiveViewMode == .bar {
-            details.burndown = UsageBurndown.build(window: window, samples: samples, now: now)
+            details.burndown = UsageBurndown.build(window: window, samples: samples, now: now, model: model, profile: profile)
         }
         if showDailyUsage, historyReady, effectiveViewMode == .bar, window.type == .weekly,
            let capturedAt = state.snapshot?.capturedAt {

@@ -206,6 +206,18 @@ final class UsageBurndownTests: XCTestCase {
          UsageSample(capturedAt: now, usedRatio: 0.6)]
     }
 
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    private var weeklyWindow: UsageWindow {
+        UsageWindow(type: .weekly, usedRatio: 0.35,
+                    resetTime: utc.date(from: DateComponents(year: 2026, month: 12, day: 14)),
+                    duration: 7 * 86_400)
+    }
+
     override func setUp() {
         L10n.configure(.korean)
     }
@@ -225,6 +237,61 @@ final class UsageBurndownTests: XCTestCase {
         XCTAssertEqual(points[2].remaining, 0.4, accuracy: 1e-8)
         XCTAssertEqual(try XCTUnwrap(points[2].idealRemaining), 0.4, accuracy: 1e-8)
         XCTAssertEqual(UsageBurndown(points: points).nearest(toX: 0.55), points[1])
+    }
+
+    func testWeeklyIdealFollowsPaceModel() throws {
+        let now = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
+        let samples = [UsageSample(capturedAt: now.addingTimeInterval(-3 * 3600), usedRatio: 0.30),
+                       UsageSample(capturedAt: now.addingTimeInterval(-90 * 60), usedRatio: 0.32),
+                       UsageSample(capturedAt: now, usedRatio: 0.35)]
+        let cases: [(WeeklyPaceModel, Int, Double)] = [
+            (.uniform, 14, 0.642857142857), (.workDays, 14, 0.5),
+            (.automatic, 13, 0.642857142857), (.automatic, 14, 0.5),
+        ]
+        for (model, daysObserved, expected) in cases {
+            let profile = UsageWeekdayProfile(weights: WeeklyPaceTimeline.workDayWeights, daysObserved: daysObserved)
+            let plot = try XCTUnwrap(UsageBurndown.build(
+                window: weeklyWindow, samples: samples, now: now, model: model, profile: profile, calendar: utc))
+            XCTAssertEqual(plot.points.count, 3)
+            XCTAssertEqual(try XCTUnwrap(plot.points.last?.idealRemaining), expected, accuracy: 1e-6)
+        }
+    }
+
+    func testWorkDaysIdealIsFlatOnSaturday() throws {
+        let now = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 6)))
+        let samples = [UsageSample(capturedAt: now.addingTimeInterval(-5 * 3600), usedRatio: 0.30),
+                       UsageSample(capturedAt: now.addingTimeInterval(-3 * 3600), usedRatio: 0.32),
+                       UsageSample(capturedAt: now, usedRatio: 0.35)]
+        let plot = try XCTUnwrap(UsageBurndown.build(
+            window: weeklyWindow, samples: samples, now: now, model: .workDays, calendar: utc))
+        XCTAssertEqual(plot.points.count, 3)
+        for point in plot.points { XCTAssertEqual(point.idealRemaining, 0) }
+    }
+
+    func testWorkDaysMatchesUniformForFiveHourWindow() throws {
+        let now = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 1)))
+        let window = UsageWindow(type: .fiveHour, usedRatio: 0.6,
+                                 resetTime: now.addingTimeInterval(2 * 3600), duration: 5 * 3600)
+        let samples = [UsageSample(capturedAt: now.addingTimeInterval(-2 * 3600), usedRatio: 0.2),
+                       UsageSample(capturedAt: now.addingTimeInterval(-3600), usedRatio: 0.4),
+                       UsageSample(capturedAt: now, usedRatio: 0.6)]
+        let uniform = try XCTUnwrap(UsageBurndown.build(window: window, samples: samples, now: now, calendar: utc))
+        let workDays = try XCTUnwrap(UsageBurndown.build(
+            window: window, samples: samples, now: now, model: .workDays, calendar: utc))
+        XCTAssertEqual(uniform, workDays)
+    }
+
+    func testMissingCycleMetadataOmitsIdealUnderWorkDays() throws {
+        var missingReset = window
+        missingReset.resetTime = nil
+        var missingDuration = window
+        missingDuration.duration = nil
+        for window in [missingReset, missingDuration] {
+            let plot = try XCTUnwrap(UsageBurndown.build(
+                window: window, samples: samples, now: now, model: .workDays, calendar: utc))
+            XCTAssertEqual(plot.points.count, 3)
+            for point in plot.points { XCTAssertNil(point.idealRemaining) }
+        }
     }
 
     func testResetAndInvalidReadingsNeverJoinCycles() {
