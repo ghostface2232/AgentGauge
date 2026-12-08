@@ -35,6 +35,7 @@ public sealed class ToolRenameMigrationTests : IDisposable
         }
 
         using var store = new UsageHistoryStore(_dir, new FixedTime(Now));
+        store.Warm();
         var recent = store.GetRecent("Claude", UsageWindowType.FiveHour.ToString(), TimeSpan.FromHours(1));
 
         Assert.Equal(new[] { 0.4, 0.5 }, recent.Select(s => s.UsedRatio));
