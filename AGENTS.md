@@ -263,6 +263,7 @@ Gauge ships Korean, English, and Japanese. The UI language is fixed once per **p
 ## Code style
 
 - Nullable reference types enabled.
+- Tests are xunit.v3 on Microsoft.Testing.Platform, opted into by the root `global.json`: run them with `dotnet test --project Gauge.Tests/Gauge.Tests.csproj` (VSTest-only options such as `--nologo` are rejected).
 - async/await throughout; never block on async.
 - Isolate all network calls and JSON parsing with exception handling and timeouts.
 - No hardcoded colors and no magic numbers for thresholds; use theme resources and named constants. `PopoverXamlContractTests` scans source XAML for hex/named color literals. Its exact 20-entry path/theme/key/value allowlist permits only the existing theme-palette definitions, rejects duplicates, and fails on stale exceptions; new use-site literals never qualify.

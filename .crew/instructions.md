@@ -5,7 +5,7 @@
   CS2012 (access denied) and WMC9999 inside the sandbox:
 
   ```powershell
-  dotnet test Gauge.Tests --artifacts-path obj/crew-check --nologo -v q -p:UseSharedCompilation=false -p:RestoreSources="C:\Users\WellCalm\.nuget\packages"
+  dotnet test --project Gauge.Tests/Gauge.Tests.csproj --artifacts-path obj/crew-check -p:UseSharedCompilation=false -p:RestoreSources="C:\Users\WellCalm\.nuget\packages"
   ```
 
 - Swift tests (mac/) cannot run on this Windows machine; keep Swift changes a line-for-line
