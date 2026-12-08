@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Gauge.Localization;
 using Gauge.Models;
@@ -7,6 +8,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -46,6 +48,8 @@ public sealed partial class PopoverWindow : Window
     private const int NotificationExpandDurationMs = 180;
     private const int NotificationCollapseDurationMs = 140;
     private const double NotificationSlideOffsetY = 6;
+
+    private static readonly TimeSpan RefreshSpinDuration = TimeSpan.FromMilliseconds(550);
 
     // --- Toggle guard ---
     // A tray click that deactivates+hides the popover lands here first; any reopen
@@ -595,6 +599,32 @@ public sealed partial class PopoverWindow : Window
             RootBorder, SettingsBorder, UsageViewTransform, SettingsViewTransform, direction: 1);
         SettingsOpened?.Invoke(this, EventArgs.Empty);
         RootHost.DispatcherQueue.TryEnqueue(() => _settingsAutoHide?.Reveal());
+    }
+
+    // Turns the refresh glyph once on every click, including one the coordinator's 10-second
+    // debounce absorbs, so a click that starts no read is still visibly heard.
+    private void OnRefreshClicked(object sender, RoutedEventArgs e)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(RefreshGlyph);
+        if (!MotionPreference.AnimationsEnabled)
+        {
+            visual.StopAnimation(nameof(visual.RotationAngleInDegrees));
+            visual.RotationAngleInDegrees = 0;
+            return;
+        }
+
+        visual.CenterPoint = new Vector3(RefreshGlyph.ActualSize / 2, 0);
+        var compositor = visual.Compositor;
+        var spin = compositor.CreateScalarKeyFrameAnimation();
+        // No keyframe at 0, so the turn starts from the angle on screen. Ending on the next
+        // whole turn at least half a turn ahead lets a click mid-spin flow into one more turn
+        // rather than queue a turn per click or crawl through the tail of the current one.
+        spin.InsertExpressionKeyFrame(
+            1f,
+            "Ceil((this.StartingValue + 180) / 360) * 360",
+            compositor.CreateCubicBezierEasingFunction(new Vector2(0.33f, 1f), new Vector2(0.68f, 1f)));
+        spin.Duration = RefreshSpinDuration;
+        visual.StartAnimation(nameof(visual.RotationAngleInDegrees), spin);
     }
 
     private void OnNotificationOptionsClicked(object sender, RoutedEventArgs e)

@@ -262,7 +262,10 @@ public sealed class PopoverXamlContractTests
         foreach (var file in Directory.EnumerateFiles(views, "*.cs", SearchOption.AllDirectories))
         {
             var source = File.ReadAllText(file);
-            var starts = Count(source, ".Begin();") + Count(source, "CompositionTarget.Rendering +=");
+            // Storyboards, frame-driven tweens, composition animations, and implicit transitions
+            // (an assigned OpacityTransition, BackgroundTransition and the like).
+            var starts = Count(source, ".Begin();") + Count(source, "CompositionTarget.Rendering +=")
+                + Count(source, ".StartAnimation(") + Count(source, "Transition = ");
             var checks = Count(source, "MotionPreference.AnimationsEnabled");
             Assert.True(checks >= starts,
                 $"{Path.GetRelativePath(views, file)}: {starts} animation start(s), {checks} reduced-motion check(s)");

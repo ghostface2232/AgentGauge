@@ -19,6 +19,7 @@ public sealed class UsageBar : UserControl
     private readonly Canvas _canvas = new();
     private readonly Brush _hitAreaBrush = new SolidColorBrush(Colors.Transparent);
     private readonly ValueTween _tween;
+    private readonly FillBlend _fill = new();
     private int _selected = -1;
 
     public UsageBar()
@@ -49,7 +50,7 @@ public sealed class UsageBar : UserControl
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
 
     public static readonly DependencyProperty FillProperty = DependencyProperty.Register(
-        nameof(Fill), typeof(Brush), typeof(UsageBar), new PropertyMetadata(null, Changed));
+        nameof(Fill), typeof(Brush), typeof(UsageBar), new PropertyMetadata(null, FillChanged));
     public Brush? Fill { get => (Brush?)GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
     public static readonly DependencyProperty TrackProperty = DependencyProperty.Register(
@@ -70,6 +71,13 @@ public sealed class UsageBar : UserControl
 
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args)
         => ((UsageBar)sender).Redraw();
+
+    private static void FillChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        var bar = (UsageBar)sender;
+        bar._fill.Begin(args.OldValue as Brush, args.NewValue as Brush, bar._tween);
+        bar.Redraw();
+    }
 
     private static void ValueChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
@@ -100,12 +108,13 @@ public sealed class UsageBar : UserControl
         _canvas.Background = Background;
         var shown = _tween.Current;
         var value = double.IsFinite(shown) ? Math.Clamp(shown / 100, 0, 1) : 0;
+        var fill = _fill.Resolve(Fill, _tween);
         AddTrack(0, ActualWidth, Track, 1, new CornerRadius(4));
         var segmented = Segments is { Count: > 0 };
         IsTabStop = segmented;
         AutomationProperties.SetAccessibilityView(this, segmented ? AccessibilityView.Content : AccessibilityView.Raw);
         if (!segmented || Basis == UsageDisplayBasis.Remaining)
-            AddTrack(0, ActualWidth * value, Fill, 1, new CornerRadius(4));
+            AddTrack(0, ActualWidth * value, fill, 1, new CornerRadius(4));
         if (segmented)
         {
             var unattributedWidth = Basis == UsageDisplayBasis.Used
@@ -123,14 +132,14 @@ public sealed class UsageBar : UserControl
                 var trailing = last ? Math.Min(gap / 2, unattributedGap) : gap / 2;
                 var opacity = i % 2 == 0 ? 1 : 0.72;
                 if (Basis == UsageDisplayBasis.Remaining) opacity *= 0.5;
-                AddTrack(x + leading, width - leading - trailing, Fill, opacity,
+                AddTrack(x + leading, width - leading - trailing, fill, opacity,
                     new CornerRadius(i == 0 ? 4 : 2, last && unattributedGap < 0.01 ? 4 : 2,
                         last && unattributedGap < 0.01 ? 4 : 2, i == 0 ? 4 : 2));
                 AddSegmentToolTip(x, width, segment.Description);
                 x += width;
             }
             // The provider's total still determines the fill. Only measured dates get hit targets.
-            AddTrack(x + unattributedGap, unattributedWidth - unattributedGap, Fill, 0.5, new CornerRadius(2, 4, 4, 2));
+            AddTrack(x + unattributedGap, unattributedWidth - unattributedGap, fill, 0.5, new CornerRadius(2, 4, 4, 2));
         }
     }
 

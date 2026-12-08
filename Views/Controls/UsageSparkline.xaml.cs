@@ -10,6 +10,7 @@ namespace Gauge.Views.Controls;
 public sealed partial class UsageSparkline : UserControl
 {
     private const double Inset = 1;
+    private readonly ScalarTransition _hoverFade = new() { Duration = TimeSpan.FromMilliseconds(80) };
     private double? _hoverX;
     public UsageSparkline() => InitializeComponent();
     public static readonly DependencyProperty PointsProperty = DependencyProperty.Register(
@@ -51,7 +52,7 @@ public sealed partial class UsageSparkline : UserControl
         if (_hoverX is not { } x || Points is not { Count: >= UsageBurndown.MinimumSamples } points
             || UsageBurndown.Nearest(points, x) is not { } sample)
         {
-            HoverLayer.Visibility = Visibility.Collapsed;
+            ShowHoverLayer(false);
             return;
         }
         var at = ToCanvas(sample.X, sample.Remaining);
@@ -60,7 +61,14 @@ public sealed partial class UsageSparkline : UserControl
         HoverGuide.Y2 = ActualHeight;
         Canvas.SetLeft(HoverDot, at.X - HoverDot.Width / 2);
         Canvas.SetTop(HoverDot, at.Y - HoverDot.Height / 2);
-        HoverLayer.Visibility = Visibility.Visible;
+        ShowHoverLayer(true);
+    }
+    // Only the marker's arrival and exit fade; moving between samples stays instant so the
+    // marker keeps up with the pointer.
+    private void ShowHoverLayer(bool shown)
+    {
+        HoverLayer.OpacityTransition = MotionPreference.AnimationsEnabled ? _hoverFade : null;
+        HoverLayer.Opacity = shown ? 1 : 0;
     }
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
     {
