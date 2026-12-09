@@ -11,7 +11,7 @@ namespace Gauge.Services.ApiCost;
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-12-01.
+/// checked 2026-12-10.
 /// </summary>
 public static class ApiCostPricing
 {
@@ -69,8 +69,9 @@ public static class ApiCostPricing
         ["gpt-6-astra"] = new(10, 1, 12.5m, 50, 272_000, new(20, 2, 25, 75)),
         ["gpt-6-sol"] = new(2, 0.2m, 2.5m, 10, 272_000, new(4, 0.4m, 5, 15)),
         ["gpt-6-luna"] = new(0.1m, 0.01m, 0.125m, 0.5m, 272_000, new(0.2m, 0.02m, 0.25m, 0.75m)),
-        ["gpt-5.6"] = new(4, 0.4m, 5, 20, 272_000, new(8, 0.8m, 10, 30)),
-        ["gpt-5.6-sol"] = new(4, 0.4m, 5, 20, 272_000, new(8, 0.8m, 10, 30)),
+        // gpt-5.6 is an alias of gpt-5.6-sol, whose $4/$20 promotion ended after 2026-11-21.
+        ["gpt-5.6"] = new(5, 0.5m, 6.25m, 30, 272_000, new(10, 1, 12.5m, 45)),
+        ["gpt-5.6-sol"] = new(5, 0.5m, 6.25m, 30, 272_000, new(10, 1, 12.5m, 45)),
         ["gpt-5.6-terra"] = new(2, 0.2m, 2.5m, 12, 272_000, new(4, 0.4m, 5, 18)),
         ["gpt-5.6-luna"] = new(0.2m, 0.02m, 0.25m, 1.2m, 272_000, new(0.4m, 0.04m, 0.5m, 1.8m)),
         ["gpt-5.6-cyber"] = new(12.5m, 1.25m, 15.625m, 75),
