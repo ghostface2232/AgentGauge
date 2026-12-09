@@ -7,7 +7,7 @@ import Foundation
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-12-01. Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
+/// checked 2026-12-10. Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
 public enum ApiCostPricing {
     /// One price tier. `cacheWrite` nil means the provider bills a cache write at the plain
     /// input rate (OpenAI).
@@ -82,8 +82,9 @@ public enum ApiCostPricing {
         "gpt-6-astra": rates("10", "1", "12.5", "50", longAbove: 272_000, tier("20", "2", "25", "75")),
         "gpt-6-sol": rates("2", "0.2", "2.5", "10", longAbove: 272_000, tier("4", "0.4", "5", "15")),
         "gpt-6-luna": rates("0.1", "0.01", "0.125", "0.5", longAbove: 272_000, tier("0.2", "0.02", "0.25", "0.75")),
-        "gpt-5.6": rates("4", "0.4", "5", "20", longAbove: 272_000, tier("8", "0.8", "10", "30")),
-        "gpt-5.6-sol": rates("4", "0.4", "5", "20", longAbove: 272_000, tier("8", "0.8", "10", "30")),
+        // gpt-5.6 is an alias of gpt-5.6-sol, whose $4/$20 promotion ended after 2026-11-21.
+        "gpt-5.6": rates("5", "0.5", "6.25", "30", longAbove: 272_000, tier("10", "1", "12.5", "45")),
+        "gpt-5.6-sol": rates("5", "0.5", "6.25", "30", longAbove: 272_000, tier("10", "1", "12.5", "45")),
         "gpt-5.6-terra": rates("2", "0.2", "2.5", "12", longAbove: 272_000, tier("4", "0.4", "5", "18")),
         "gpt-5.6-luna": rates("0.2", "0.02", "0.25", "1.2", longAbove: 272_000, tier("0.4", "0.04", "0.5", "1.8")),
         "gpt-5.6-cyber": rates("12.5", "1.25", "15.625", "75"),
