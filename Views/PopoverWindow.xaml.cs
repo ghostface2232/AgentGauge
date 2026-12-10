@@ -749,7 +749,7 @@ public sealed partial class PopoverWindow : Window
         if (card.CanAddAccount)
         {
             var add = new MenuFlyoutItem { Text = Loc.Get("Account_Add") };
-            add.Click += (_, _) => OnAddAccountClicked(anchor, e);
+            add.Click += (_, _) => ShowAddAccount(card, anchor);
             flyout.Items.Add(add);
         }
         if (flyout.Items.Count > 0) flyout.Items.Add(new MenuFlyoutSeparator());
@@ -757,10 +757,9 @@ public sealed partial class PopoverWindow : Window
         flyout.ShowAt(anchor);
     }
 
-    private void OnAddAccountClicked(object sender, RoutedEventArgs e)
+    private void ShowAddAccount(AuthenticationCardViewModel card, FrameworkElement anchor)
     {
-        if (sender is not FrameworkElement { DataContext: AuthenticationCardViewModel card } anchor
-            || SettingsBorder.DataContext is not SettingsViewModel settings) return;
+        if (SettingsBorder.DataContext is not SettingsViewModel settings) return;
 
         var input = new TextBox
         {

@@ -107,11 +107,6 @@
                 </Setter>
             </Style>
 
-            <!-- Settings switches. The default ToggleSwitch template keeps a fixed 12dip
-                 gap column between the 40dip switch and its On/Off text even when that text
-                 is empty, so a bare switch sits 12dip inside the edge every other control
-                 (dropdowns, buttons, chips) reaches. The negative right margin lets that
-                 empty column hang past the slot so the switch itself lands on the edge. -->
             <!-- Header status badge, in the manner of the Windows Update icon: a solid
                  circle (Background) with a white Segoe Fluent glyph (the Content) centred in
                  it. The circle is an Ellipse: a Border's CornerRadius edge is not
@@ -135,6 +130,11 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <!-- Settings switches. The default ToggleSwitch template keeps a fixed 12dip
+                 gap column between the 40dip switch and its On/Off text even when that text
+                 is empty, so a bare switch sits 12dip inside the edge every other control
+                 (dropdowns, buttons) reaches. The negative right margin lets that
+                 empty column hang past the slot so the switch itself lands on the edge. -->
             <Style x:Key="EdgeAlignedToggleSwitchStyle" TargetType="ToggleSwitch"
                    BasedOn="{StaticResource DefaultToggleSwitchStyle}">
                 <Setter Property="MinWidth" Value="0" />
@@ -144,9 +144,6 @@
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
 
-            <!-- Compact account card. Header carries the tool name and a disconnect
-                 (remove) button; the body shows the CLI login button for Claude/Codex
-                 or sign-in guidance for app-login tools (Antigravity). -->
             <!-- One row of the services list, laid out like the other settings rows:
                  name and sign-in status on the left, the row's actions on the right edge.
                  Each row ends in a divider; the list's last row is "add service", so
@@ -190,7 +187,7 @@
                         <Button Grid.Column="2" Style="{StaticResource BorderlessIconButtonStyle}"
                                 VerticalAlignment="Center" MinWidth="28" MinHeight="28" Padding="6"
                                 Click="OnServiceMoreClicked"
-                                AutomationProperties.Name="{loc:Localize Key=Tooltip_More}"
+                                AutomationProperties.Name="{Binding MoreActionsName}"
                                 ToolTipService.ToolTip="{loc:Localize Key=Tooltip_More}">
                             <FontIcon Glyph="&#xE712;" FontSize="14" />
                         </Button>

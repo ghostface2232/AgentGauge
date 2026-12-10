@@ -43,7 +43,9 @@ public static class PressFeedback
 
     private static void Hook(ButtonBase button)
     {
-        if (Hooked.TryGetValue(button, out _)) return;
+        // A style can turn this on before a local False is applied, and that change does
+        // not unhook; checking here makes the final value win.
+        if (!GetIsEnabled(button) || Hooked.TryGetValue(button, out _)) return;
         // A button inside a collapsed view (settings, before it is first shown) is loaded but
         // never measured, so its template would otherwise not exist yet.
         button.ApplyTemplate();

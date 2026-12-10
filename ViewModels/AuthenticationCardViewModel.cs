@@ -69,6 +69,9 @@ public sealed partial class AuthenticationCardViewModel : ObservableObject
     }
 
     public string ToolName { get; }
+
+    /// <summary>The row's "more" button's accessible name; every row has one, so it names the tool.</summary>
+    public string MoreActionsName => Loc.Format("Tooltip_MoreFor", ToolName);
     public string Key { get; }
     public bool IsDefaultAccount { get; }
     [ObservableProperty] public partial bool ShowsNamedCopilotHint { get; set; }
