@@ -26,17 +26,23 @@ public sealed class PopoverXamlContractTests
             "App.xaml|Light|UsageCautionTextBrush|#9D5D00",
             "App.xaml|Light|UsageDangerTextBrush|#C42B1C",
             "App.xaml|Default|StatusBadgeInfoFillBrush|#227FCA",
-            "App.xaml|Default|StatusBadgeWarningFillBrush|#EC8F2A",
+            "App.xaml|Default|StatusBadgeWarningFillBrush|#F37E23",
             "App.xaml|Default|StatusBadgeGlyphBrush|#FFFFFF",
             "App.xaml|Light|StatusBadgeInfoFillBrush|#227FCA",
-            "App.xaml|Light|StatusBadgeWarningFillBrush|#EC8F2A",
+            "App.xaml|Light|StatusBadgeWarningFillBrush|#F37E23",
             "App.xaml|Light|StatusBadgeGlyphBrush|#FFFFFF",
+            "App.xaml|Default|StatusBadgeSheenBrush@0|#24FFFFFF",
+            "App.xaml|Default|StatusBadgeSheenBrush@0.55|#00FFFFFF",
+            "App.xaml|Default|StatusBadgeSheenBrush@1|#18000000",
+            "App.xaml|Light|StatusBadgeSheenBrush@0|#24FFFFFF",
+            "App.xaml|Light|StatusBadgeSheenBrush@0.55|#00FFFFFF",
+            "App.xaml|Light|StatusBadgeSheenBrush@1|#18000000",
             "Views/PopoverWindow.xaml|Light|IconButtonHoverBrush|#0D000000",
             "Views/PopoverWindow.xaml|Light|IconButtonPressedBrush|#1A000000",
             "Views/PopoverWindow.xaml|Dark|IconButtonHoverBrush|#1FFFFFFF",
             "Views/PopoverWindow.xaml|Dark|IconButtonPressedBrush|#33FFFFFF",
         };
-        Assert.Equal(22, allowed.Count);
+        Assert.Equal(28, allowed.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var failures = new List<string>();
         var root = RepoRoot();
@@ -60,6 +66,14 @@ public sealed class PopoverXamlContractTests
                     var key = $"{relative}|{(string?)element.Parent?.Attribute(x + "Key")}|{(string?)element.Attribute(x + "Key")}|{value}";
                     var palette = element.Name.LocalName == "SolidColorBrush" && attribute.Name.LocalName == "Color"
                         && element.Parent?.Parent?.Name.LocalName == "ResourceDictionary.ThemeDictionaries";
+                    // A gradient's stops are palette entries too, keyed by their brush and offset.
+                    if (element.Name.LocalName == "GradientStop" && attribute.Name.LocalName == "Color"
+                        && element.Parent is { Name.LocalName: "LinearGradientBrush" } gradient
+                        && gradient.Parent?.Parent?.Name.LocalName == "ResourceDictionary.ThemeDictionaries")
+                    {
+                        key = $"{relative}|{(string?)gradient.Parent.Attribute(x + "Key")}|{(string?)gradient.Attribute(x + "Key")}@{(string?)element.Attribute("Offset")}|{value}";
+                        palette = true;
+                    }
                     if (!palette || !allowed.Contains(key) || !seen.Add(key)) failures.Add($"{relative}: {attribute}");
                 }
                 foreach (var node in element.Nodes().OfType<XText>())

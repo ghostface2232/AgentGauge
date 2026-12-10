@@ -23,8 +23,9 @@
                 <!-- StatusBadge* colours the card header's status badges (held resets, an
                      expiring reset, a service incident) in the manner of the Windows Update
                      icon: a solid circle with a white glyph, the same in both themes because
-                     the badge carries its own contrast. High contrast falls back
-                     to the system highlight pair. -->
+                     the badge carries its own contrast, under a faint top-lit sheen
+                     (StatusBadgeSheenBrush). High contrast falls back to the system
+                     highlight pair, with no sheen. -->
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="UsageOkBrush" Color="#2E9E4F" />
                     <SolidColorBrush x:Key="UsageCautionBrush" Color="#FEAD0C" />
@@ -33,8 +34,13 @@
                     <SolidColorBrush x:Key="UsageCautionTextBrush" Color="#FEAD0C" />
                     <SolidColorBrush x:Key="UsageDangerTextBrush" Color="#FF99A4" />
                     <SolidColorBrush x:Key="StatusBadgeInfoFillBrush" Color="#227FCA" />
-                    <SolidColorBrush x:Key="StatusBadgeWarningFillBrush" Color="#EC8F2A" />
+                    <SolidColorBrush x:Key="StatusBadgeWarningFillBrush" Color="#F37E23" />
                     <SolidColorBrush x:Key="StatusBadgeGlyphBrush" Color="#FFFFFF" />
+                    <LinearGradientBrush x:Key="StatusBadgeSheenBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                        <GradientStop Offset="0" Color="#24FFFFFF" />
+                        <GradientStop Offset="0.55" Color="#00FFFFFF" />
+                        <GradientStop Offset="1" Color="#18000000" />
+                    </LinearGradientBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="UsageOkBrush" Color="#2E9E4F" />
@@ -44,8 +50,13 @@
                     <SolidColorBrush x:Key="UsageCautionTextBrush" Color="#9D5D00" />
                     <SolidColorBrush x:Key="UsageDangerTextBrush" Color="#C42B1C" />
                     <SolidColorBrush x:Key="StatusBadgeInfoFillBrush" Color="#227FCA" />
-                    <SolidColorBrush x:Key="StatusBadgeWarningFillBrush" Color="#EC8F2A" />
+                    <SolidColorBrush x:Key="StatusBadgeWarningFillBrush" Color="#F37E23" />
                     <SolidColorBrush x:Key="StatusBadgeGlyphBrush" Color="#FFFFFF" />
+                    <LinearGradientBrush x:Key="StatusBadgeSheenBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                        <GradientStop Offset="0" Color="#24FFFFFF" />
+                        <GradientStop Offset="0.55" Color="#00FFFFFF" />
+                        <GradientStop Offset="1" Color="#18000000" />
+                    </LinearGradientBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="UsageOkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
@@ -57,6 +68,7 @@
                     <SolidColorBrush x:Key="StatusBadgeInfoFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="StatusBadgeWarningFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="StatusBadgeGlyphBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="StatusBadgeSheenBrush" Opacity="0" Color="{ThemeResource SystemColorHighlightColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

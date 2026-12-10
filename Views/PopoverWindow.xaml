@@ -124,6 +124,7 @@
                         <ControlTemplate TargetType="ContentControl">
                             <Grid>
                                 <Ellipse Fill="{TemplateBinding Background}" />
+                                <Ellipse Fill="{ThemeResource StatusBadgeSheenBrush}" />
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </ControlTemplate>
@@ -406,9 +407,11 @@
                                                 Spacing="8">
                                                 <!-- Service-wide incident/maintenance: the warning badge, as a
                                                      link to the status page. The HyperlinkButton's hover and
-                                                     press fills are its feedback; the -1 margin keeps the
+                                                     press fills are its feedback; the -2 margin keeps the
                                                      badge itself in line with the reset item while the hit
-                                                     target stays 24dip. Its border is zeroed: the default 1dip
+                                                     target stays 26dip. Two dips, not one: at 150% one dip is
+                                                     1.5px and its rounding shifted the badge a pixel off its
+                                                     neighbour's line. Its border is zeroed: the default 1dip
                                                      transparent border rounds to whole pixels at 150% and
                                                      leaves less than the badge's 22dip inside, clipping the
                                                      circle flat at the top and bottom. Tooltip and automation
@@ -416,7 +419,7 @@
                                                 <HyperlinkButton
                                                     NavigateUri="{Binding StatusPageUrl}"
                                                     VerticalAlignment="Center" Padding="0" MinHeight="0"
-                                                    Width="24" Height="24" Margin="-1" BorderThickness="0"
+                                                    Width="26" Height="26" Margin="-2" BorderThickness="0"
                                                     CornerRadius="{StaticResource ControlCornerRadius}"
                                                     AutomationProperties.Name="{Binding ServiceStatusDescription}"
                                                     ToolTipService.ToolTip="{Binding ServiceStatusDescription}"
