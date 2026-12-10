@@ -6,7 +6,7 @@ These previously-untestable areas now have small production seams and are covere
 | --- | --- | --- |
 | Update version comparison | `UpdateService` takes an injectable `HttpClient` + current `Version`; `TryParseVersion` is `internal`. | `UpdateServiceTests` |
 | Installer execution failure | `IInstallerLauncher` seam (default `ProcessInstallerLauncher`). | `UpdateServiceTests` |
-| Multi-monitor positioning | `PopoverWindow.PositionAndResize` uses the tested bottom-right placement math. Windows places the native tray menu at the shell's anchor. | `PopoverPlacementTests` |
+| Multi-monitor positioning | Placement math extracted to the pure `Views\PopoverPlacement` (popover bottom-right + tray menu), consumed by `PopoverWindow.PositionAndResize` and `TrayIconService.RepositionContextMenuAboveTray`. | `PopoverPlacementTests` |
 | 429 backoff timing | `ClaudeProvider` takes a `TimeProvider`; the 2→4→8→16→30m escalation lives in the reusable `Services\BackoffPolicy`. | `ClaudeProviderBackoffTests`, `BackoffPolicyTests` |
 | Shared retry/cooldown layer | The HTTP providers share `UsageProviderBase` (credential read, delegated 401 retry, cache serving) and `Services\RateLimitGate` (retryable-status set, Retry-After, extend-only cooldown, user-initiated bypass), both on injected `TimeProvider`s. | `RateLimitGateTests`, `CodexProviderBackoffTests` |
 | Refresh timing gates | `UsageCoordinator` takes a `TimeProvider` and reads both its gates — the 10s forced-refresh debounce and the per-provider cost floor — off monotonic timestamps. | `UsageCoordinatorTests` |
