@@ -36,7 +36,7 @@ It reads the same usage figures each tool shows you — from the vendor's own se
 | Platform | Requirements |
 | --- | --- |
 | **macOS** | macOS 14 Sonoma or later (Apple silicon and Intel supported) |
-| **Windows** | Windows 10 version 2004 (build 19041) or later, or Windows 11 (x64) |
+| **Windows** | Windows 10 version 2004 (build 19041) or later (x64 or ARM64) |
 
 You will also need the tools you wish to monitor installed and signed in on your system (the Claude Code CLI, Codex CLI, Cursor app (macOS only), Antigravity app, and/or GitHub CLI for Copilot).
 
@@ -53,7 +53,7 @@ You will also need the tools you wish to monitor installed and signed in on your
 
 ### Windows
 
-1. Download **GaugeSetup-win-x64.exe** from the [latest release](https://github.com/ghostface2232/AgentGauge/releases/latest).
+1. Download **GaugeSetup-win-x64.exe** for Intel or AMD PCs, or **GaugeSetup-win-arm64.exe** for ARM64 PCs, from the [latest release](https://github.com/ghostface2232/AgentGauge/releases/latest).
 2. Run the installer (per-user installation; no administrator privileges required) and launch the app from the finish page. The installer is not code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
 3. Click the AgentGauge icon in the taskbar notification area. Right-click the tray icon to configure startup options or exit.
 
@@ -98,7 +98,7 @@ AgentGauge updates itself from GitHub Releases:
 - **Undocumented Endpoints**: Most usage endpoints are the vendors' internal ones rather than public APIs. If a vendor changes one, that tool's card can stop updating until AgentGauge is updated.
 - **CLI Token Expiry**: AgentGauge relies on credentials maintained by official CLIs. If a tool remains unused for an extended period and its session fully expires, you may need to re-authenticate via the CLI.
 - **Code Signing**: Release binaries are not currently signed with paid commercial certificates. You may see a Gatekeeper prompt on macOS ("Open Anyway" in System Settings) or Windows SmartScreen on first launch.
-- **Architecture**: macOS builds are Universal (supporting Apple silicon and Intel). Windows builds currently target x64.
+- **Architecture**: macOS builds are Universal (supporting Apple silicon and Intel). Windows releases include separate x64 and native ARM64 installers.
 
 
 ## Credits

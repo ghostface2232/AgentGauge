@@ -1,4 +1,4 @@
-# Builds the installer and uploads it to a GitHub Release with the gh CLI. The tag/name come
+# Builds both Windows installers and uploads them to a GitHub Release with the gh CLI. The tag/name come
 # from <Version> in Gauge.csproj (e.g. 0.1.0 -> v0.1.0), so the in-app updater (which reads the
 # same version) can detect and apply it.
 #
@@ -18,7 +18,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $project = Join-Path $root 'Gauge.csproj'
-$installer = Join-Path $root 'dist\GaugeSetup-win-x64.exe'
+$architectures = @('x64', 'arm64')
+$installers = foreach ($arch in $architectures) {
+    Join-Path $root "dist\GaugeSetup-win-$arch.exe"
+}
 
 [xml]$projectXml = Get-Content $project
 $version = [string]($projectXml.Project.PropertyGroup.Version | Select-Object -First 1)
@@ -56,14 +59,17 @@ Write-Host "==> Running tests..." -ForegroundColor Cyan
 dotnet test --project (Join-Path $root 'Gauge.Tests\Gauge.Tests.csproj') -c Release
 if ($LASTEXITCODE -ne 0) { throw "dotnet test failed ($LASTEXITCODE)" }
 
-Write-Host "==> Building installer for $tag..." -ForegroundColor Cyan
-& (Join-Path $root 'build-installer.ps1')
-if ($LASTEXITCODE -ne 0) { throw "build-installer.ps1 failed ($LASTEXITCODE)" }
-if (-not (Test-Path $installer)) { throw "Installer not found: $installer" }
+foreach ($arch in $architectures) {
+    Write-Host "==> Building $arch installer for $tag..." -ForegroundColor Cyan
+    & (Join-Path $root 'build-installer.ps1') -Architecture $arch
+    if ($LASTEXITCODE -ne 0) { throw "build-installer.ps1 failed for $arch ($LASTEXITCODE)" }
+}
+foreach ($installer in $installers) {
+    if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
+}
 
-# Reuse an existing DRAFT for this tag (re-upload the asset) or create a new release. A
-# published release is never touched: replacing its installer would ship new code under an
-# old version no client is ever offered, and change the asset digest clients already hold.
+# Reuse an existing DRAFT for this tag (re-upload the Windows installers) or create a new
+# release. Replacing either published installer would change the digest clients already hold.
 $isDraft = gh release view $tag --json isDraft --jq '.isDraft' 2> $null
 $releaseExists = ($LASTEXITCODE -eq 0)
 
@@ -72,8 +78,8 @@ if ($releaseExists -and $isDraft -ne 'true') {
 }
 
 if ($releaseExists) {
-    Write-Host "==> Draft $tag already exists; replacing the installer asset..." -ForegroundColor Cyan
-    gh release upload $tag $installer --clobber
+    Write-Host "==> Draft $tag already exists. Uploading both Windows installers..." -ForegroundColor Cyan
+    gh release upload $tag @installers --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed ($LASTEXITCODE)" }
     if ($Publish) {
         gh release edit $tag --draft=false
@@ -85,7 +91,7 @@ if ($releaseExists) {
     if ($Notes) { $ghArgs += @('--notes', $Notes) } else { $ghArgs += '--generate-notes' }
 
     Write-Host "==> Creating release $tag..." -ForegroundColor Cyan
-    gh release create $tag $installer @ghArgs
+    gh release create $tag @installers @ghArgs
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)" }
 }
 

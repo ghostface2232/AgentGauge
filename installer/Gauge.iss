@@ -2,9 +2,18 @@
   #define MyAppVersion "1.0.0"
 #endif
 
-#ifndef SourceDir
-  #define SourceDir "..\dist\app\win-x64"
+#ifndef InstallerArch
+  #define InstallerArch "x64"
 #endif
+
+#if InstallerArch == "arm64"
+  #define InstallArchitectures "arm64"
+#elif InstallerArch == "x64"
+  #define InstallArchitectures "x64compatible"
+#else
+  #error Unsupported InstallerArch
+#endif
+#define SourceDir "..\dist\app\win-" + InstallerArch
 
 ; Display/brand name shown to users. The app's internal identity stays "Gauge": the
 ; exe, install folder, AppId, Run-key value and data paths are all unchanged, so an
@@ -28,12 +37,12 @@ UninstallDisplayName={#MyAppName}
 ; icon embedded in Gauge.exe, which is what UninstallDisplayIcon resolves to above.
 SetupIconFile=..\Assets\gauge_appicon.ico
 OutputDir=..\dist
-OutputBaseFilename=GaugeSetup-win-x64
+OutputBaseFilename=GaugeSetup-win-{#InstallerArch}
 Compression=lzma2/ultra64
 SolidCompression=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#InstallArchitectures}
+ArchitecturesInstallIn64BitMode={#InstallArchitectures}
 WizardStyle=modern
 DisableWelcomePage=yes
 DisableDirPage=yes

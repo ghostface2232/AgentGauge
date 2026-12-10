@@ -1,15 +1,22 @@
-# Publishes Gauge as a self-contained x64 app, then wraps it in a minimal
-# per-user Inno Setup installer (dist\GaugeSetup-win-x64.exe).
+# Publishes Gauge as a self-contained app, then wraps it in a minimal
+# per-user Inno Setup installer (dist\GaugeSetup-win-<arch>.exe).
 #
-# Usage:  pwsh -File build-installer.ps1
+# Usage:  pwsh -File build-installer.ps1 [-Architecture x64|arm64]
+
+param(
+    [ValidateSet('x64', 'arm64')]
+    [string]$Architecture = 'x64'
+)
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $project = Join-Path $root 'Gauge.csproj'
-$rid = 'win-x64'
+$arch = $Architecture.ToLowerInvariant()
+$rid = "win-$arch"
+$platform = if ($arch -eq 'arm64') { 'ARM64' } else { 'x64' }
 $appDir = Join-Path $root "dist\app\$rid"
 $installerScript = Join-Path $root 'installer\Gauge.iss'
-$installerOutput = Join-Path $root 'dist\GaugeSetup-win-x64.exe'
+$installerOutput = Join-Path $root "dist\GaugeSetup-$rid.exe"
 
 function Find-InnoCompiler {
     $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
@@ -43,7 +50,7 @@ Write-Host "==> Publishing (self-contained, $rid)..." -ForegroundColor Cyan
 # SelfContained + WindowsAppSDKSelfContained come from the csproj; the CopyAppPriToPublish
 # target there copies Gauge.pri into the output (publish drops it for unpackaged WinUI).
 dotnet publish $project `
-    -c Release -r $rid -p:Platform=x64 --self-contained true `
+    -c Release -r $rid "-p:Platform=$platform" --self-contained true `
     -o $appDir -v minimal
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 
@@ -54,7 +61,7 @@ if (-not (Test-Path (Join-Path $appDir 'Gauge.pri'))) {
 
 $iscc = Find-InnoCompiler
 Write-Host "==> Compiling minimal installer with $iscc..." -ForegroundColor Cyan
-& $iscc "/DMyAppVersion=$version" "/DSourceDir=$appDir" $installerScript
+& $iscc "/DMyAppVersion=$version" "/DInstallerArch=$arch" $installerScript
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 
 if (-not (Test-Path $installerOutput)) {

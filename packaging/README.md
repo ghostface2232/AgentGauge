@@ -10,6 +10,8 @@ Drafts for distributing the Windows app through winget and Scoop. **Nothing here
 
 Both drafts target v0.7.5, the latest published release. The hash is GitHub's digest for that asset.
 
+From v0.10.0 every release also ships a native ARM64 installer (`GaugeSetup-win-arm64.exe`). `wingetcreate update` matches the release's URLs to the installer entries already in winget-pkgs, so the first submission must list both architectures. Before submitting, regenerate both drafts against the first published release that has the ARM64 asset: add an `arm64` installer entry to the winget installer manifest and an `arm64` block (pinned and `autoupdate`) to the Scoop manifest, each with GitHub's digest for its asset.
+
 ## Decisions
 
 ### Automatic install stays on for winget and Scoop installs
