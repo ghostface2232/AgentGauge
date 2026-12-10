@@ -108,19 +108,40 @@ begin
   end;
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+// Gauge registers its toast AUMID under the install's icon path; a key the CommunityToolkit
+// wrote before 0.9.2 (if Gauge never ran since) is tied to this exe by its COM activator
+// instead. Either is found by what it points at, because the AUMID itself cannot be derived
+// here: it can come from the shell's resolver or from the launch spelling of the exe path.
+procedure DeleteToastRegistrations;
 var
-  Aumid: String;
+  Names: TArrayOfString;
+  I: Integer;
+  AppPrefix, ExeLower, Key, Value, Clsid: String;
+begin
+  AppPrefix := Lowercase(ExpandConstant('{app}\'));
+  ExeLower := Lowercase(ExpandConstant('{app}\{#MyAppExeName}'));
+  if not RegGetSubkeyNames(HKCU, 'Software\Classes\AppUserModelId', Names) then
+    Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+  begin
+    Key := 'Software\Classes\AppUserModelId\' + Names[I];
+    if RegQueryStringValue(HKCU, Key, 'IconUri', Value) and (Pos(AppPrefix, Lowercase(Value)) = 1) then
+      RegDeleteKeyIncludingSubkeys(HKCU, Key)
+    else if RegQueryStringValue(HKCU, Key, 'CustomActivator', Clsid)
+      and RegQueryStringValue(HKCU, 'Software\Classes\CLSID\' + Clsid + '\LocalServer32', '', Value)
+      and (Pos('"' + ExeLower + '"', Lowercase(Value)) = 1) then
+    begin
+      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\CLSID\' + Clsid);
+      RegDeleteKeyIncludingSubkeys(HKCU, Key);
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Gauge');
-    // Match Gauge's notification identity for this installed executable.
-    Aumid := ExpandConstant('{app}\{#MyAppExeName}');
-    if Length(Aumid) > 129 then
-      Aumid := UpperCase(GetSHA1OfString(UTF8Encode(Aumid)))
-    else
-      StringChangeEx(Aumid, '\', '/', True);
-    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\' + Aumid);
+    DeleteToastRegistrations;
   end;
 end;
