@@ -109,7 +109,18 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Aumid: String;
 begin
   if CurUninstallStep = usUninstall then
+  begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Gauge');
+    // Match Gauge's notification identity for this installed executable.
+    Aumid := ExpandConstant('{app}\{#MyAppExeName}');
+    if Length(Aumid) > 129 then
+      Aumid := UpperCase(GetSHA1OfString(UTF8Encode(Aumid)))
+    else
+      StringChangeEx(Aumid, '\', '/', True);
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\' + Aumid);
+  end;
 end;

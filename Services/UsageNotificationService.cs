@@ -1,6 +1,8 @@
-using CommunityToolkit.WinUI.Notifications;
+using System.Xml.Linq;
 using Gauge.Localization;
 using Gauge.Models;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
 
 namespace Gauge.Services;
 
@@ -9,33 +11,19 @@ public sealed class UsageNotificationService : IDisposable
 {
     private readonly UsageNotificationEvaluator _evaluator;
     private NotificationPreferences _preferences = NotificationPreferences.Default;
-    private bool _disposed;
+    private string? _aumid;
 
     public UsageNotificationService(Func<string, string>? displayToolName = null)
     {
         _evaluator = new UsageNotificationEvaluator(displayToolName);
-        // The Toolkit's compat layer auto-registers an AUMID + COM activator on the first
-        // Show()/handler subscription for unpackaged apps, so it needs no Windows App SDK
-        // Singleton package and keeps working under our self-contained xcopy deployment
-        // (App SDK's own AppNotificationManager.Register() fails there — WindowsAppSDK #6071).
-        // Subscribe activation up front so a click is handled in this running instance
-        // instead of relaunching the app through the COM server. Windows owns queuing,
-        // stacking, history, and Do Not Disturb / full-screen suppression.
         try
         {
-            ToastNotificationManagerCompat.OnActivated += OnToastActivated;
+            _aumid = ToastAppIdentity.Register();
         }
         catch (Exception ex)
         {
-            DiagnosticsLog.Write("notify", $"Toast activation subscribe failed: {ex.GetType().Name}: {ex.Message}");
+            DiagnosticsLog.Write("notify", $"Toast registration failed: {ex.GetType().Name}: {ex.Message}");
         }
-    }
-
-    // Gauge's toasts are informational and carry no buttons or actions, so a click has
-    // nothing to act on — but subscribing keeps Windows from launching a second instance
-    // to deliver the activation.
-    private void OnToastActivated(ToastNotificationActivatedEventArgsCompat e)
-    {
     }
 
     /// <summary>
@@ -89,17 +77,19 @@ public sealed class UsageNotificationService : IDisposable
         }
     }
 
-    // Text-only: the toast already carries Gauge's app icon in the attribution row (from
-    // the exe), and an app-logo override of the gauge image read cropped and clashed with
-    // it, so the body stays just the title + message.
+    // Text-only: the toast already carries Gauge's app icon in the attribution row, and an
+    // app-logo override of the gauge image read cropped and clashed with it, so the body
+    // stays just the title + message.
     private void Show(UsageNotification notification)
     {
+        var aumid = _aumid;
+        if (aumid is null) return;
+
         try
         {
-            new ToastContentBuilder()
-                .AddText(notification.Title)
-                .AddText(notification.Message)
-                .Show();
+            var xml = new XmlDocument();
+            xml.LoadXml(BuildToastXml(notification.Title, notification.Message));
+            ToastNotificationManager.CreateToastNotifier(aumid).Show(new ToastNotification(xml));
         }
         catch (Exception ex)
         {
@@ -107,19 +97,15 @@ public sealed class UsageNotificationService : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        if (_disposed) return;
-        _disposed = true;
-        try
-        {
-            ToastNotificationManagerCompat.OnActivated -= OnToastActivated;
-        }
-        catch (Exception ex)
-        {
-            DiagnosticsLog.Write("notify", $"Toast activation unsubscribe failed: {ex.GetType().Name}: {ex.Message}");
-        }
-    }
+    internal static string BuildToastXml(string title, string message) =>
+        new XElement("toast",
+            new XElement("visual",
+                new XElement("binding", new XAttribute("template", "ToastGeneric"),
+                    new XElement("text", title),
+                    new XElement("text", message))))
+            .ToString(SaveOptions.DisableFormatting);
+
+    public void Dispose() => _aumid = null;
 
     private static UsageNotification DemoThreshold(
         UsageWindowType windowType, UsageLevel level, string toolName, int percent,

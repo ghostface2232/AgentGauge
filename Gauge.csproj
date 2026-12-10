@@ -64,11 +64,6 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.1.3" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <!-- Toast notifications via the Toolkit's compat layer (ToastNotificationManagerCompat).
-         It self-registers an AUMID + COM activator on first Show() for unpackaged apps, so
-         it needs no Windows App SDK Singleton package — unlike App SDK's AppNotificationManager,
-         whose Register() fails under our self-contained deployment (WindowsAppSDK #6071). -->
-    <PackageReference Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
   </ItemGroup>
 
