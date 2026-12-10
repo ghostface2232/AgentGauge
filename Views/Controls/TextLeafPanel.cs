@@ -6,9 +6,9 @@ namespace Gauge.Views.Controls;
 /// <summary>
 /// A horizontal <see cref="StackPanel"/> that UI Automation sees as a single Text leaf
 /// named by <c>AutomationProperties.Name</c>, with its own children (an icon glyph, a
-/// short label) left out. A chip needs this when it sits in a <see cref="SquircleBorder"/>:
-/// the border is Raw, and WinUI ships no automation peer for panels or icons, so once the
-/// short label collapses the chip would otherwise have nothing a screen reader can reach.
+/// short label) left out. The header's reset item needs this: WinUI ships no automation
+/// peer for panels or icons, so once the short label collapses the item would otherwise have
+/// nothing a screen reader can reach.
 /// </summary>
 public sealed partial class TextLeafPanel : StackPanel
 {

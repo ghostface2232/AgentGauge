@@ -47,7 +47,6 @@ public sealed partial class AuthenticationCardViewModel : ObservableObject
     {
         if (!_syncingVisibility) HiddenChanged?.Invoke(this, value);
         OnPropertyChanged(nameof(IsShown));
-        OnPropertyChanged(nameof(VisibilityText));
     }
 
     /// <summary>Reflects the registry's accepted state without issuing another save request.</summary>
@@ -69,14 +68,10 @@ public sealed partial class AuthenticationCardViewModel : ObservableObject
         set => IsHidden = !value;
     }
 
-    /// <summary>
-    /// Chip beside the toggle: "표시" while shown, "숨김" while hidden. The wording names the
-    /// visibility the switch controls rather than an activation state — a hidden tool stays
-    /// registered and keeps its credentials, so "비활성" overstated what turning it off does.
-    /// </summary>
-    public string VisibilityText => Loc.Get(IsHidden ? "Tool_Hidden" : "Tool_Shown");
-
     public string ToolName { get; }
+
+    /// <summary>The row's "more" button's accessible name; every row has one, so it names the tool.</summary>
+    public string MoreActionsName => Loc.Format("Tooltip_MoreFor", ToolName);
     public string Key { get; }
     public bool IsDefaultAccount { get; }
     [ObservableProperty] public partial bool ShowsNamedCopilotHint { get; set; }

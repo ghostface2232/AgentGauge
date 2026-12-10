@@ -127,18 +127,16 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public void ShownToggleMirrorsHiddenFlagAndDrivesTheStateChip()
+    public void ShownToggleMirrorsHiddenFlag()
     {
         var card = new AuthenticationCardViewModel(new FakeAuthenticationProvider(State(AuthenticationStatus.Available, "")));
         var hiddenChanges = new List<bool>();
         card.HiddenChanged += (_, hidden) => hiddenChanges.Add(hidden);
 
         Assert.True(card.IsShown);
-        Assert.Equal("표시", card.VisibilityText);
 
         card.IsShown = false;
         Assert.True(card.IsHidden);
-        Assert.Equal("숨김", card.VisibilityText);
 
         card.IsHidden = false;
         Assert.True(card.IsShown);
@@ -175,7 +173,6 @@ public sealed class SettingsViewModelTests
 
             Assert.Equal(initiallyHidden, card.IsHidden);
             Assert.Equal(!initiallyHidden, card.IsShown);
-            Assert.Equal(initiallyHidden ? "숨김" : "표시", card.VisibilityText);
             Assert.Equal(1, requests);
             Assert.Equal([false], results);
 
