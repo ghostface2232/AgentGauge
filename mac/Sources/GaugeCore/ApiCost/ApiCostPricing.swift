@@ -113,13 +113,15 @@ public enum ApiCostPricing {
         // Google (Antigravity): implicit caching has no write fee, so cache writes bill as input.
         // gemini-4 argon and carbon carry the list prices that took effect on 2026-12-01.
         // gemini-3.8/3.6-flash are introductory prices that step up on 2027-01-01
-        // ($1.50 / $0.15 / $7.50). Thinking bills as output. The "-trial" and "-n" names are
-        // what Antigravity logs for argon and 3.8 flash; they are assumed to bill like them.
+        // ($1.50 / $0.15 / $7.50). Thinking bills as output. The "-trial", "-n" and "-tiered"
+        // names are what Antigravity logs for argon, 3.8 flash and hydrogen; they are assumed to
+        // bill like them (hydrogen's paid-tier price does not change with context length).
         "gemini-4-argon": rates("4", "0.2", nil, "20"),
         "gemini-4-argon-trial": rates("4", "0.2", nil, "20"),
         "gemini-4-carbon": rates("4", "0.2", nil, "20"),
         "gemini-4-neon": rates("3", "0.15", nil, "15"),
         "gemini-4-hydrogen": rates("1.5", "0.075", nil, "7.5"),
+        "gemini-4-hydrogen-tiered": rates("1.5", "0.075", nil, "7.5"),
         "gemini-3.8-flash": rates("0.75", "0.075", nil, "3.75"),
         "gemini-3.8-flash-n": rates("0.75", "0.075", nil, "3.75"),
         "gemini-3.6-flash": rates("0.75", "0.075", nil, "3.75"),
