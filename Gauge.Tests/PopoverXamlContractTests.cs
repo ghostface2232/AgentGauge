@@ -19,26 +19,24 @@ public sealed class PopoverXamlContractTests
             "App.xaml|Default|UsageOkTextBrush|#6CCB5F",
             "App.xaml|Default|UsageCautionTextBrush|#FEAD0C",
             "App.xaml|Default|UsageDangerTextBrush|#FF99A4",
-            "App.xaml|Default|ResetChipFillBrush|#3D2F6FED",
-            "App.xaml|Default|ResetChipTextBrush|#A8CBFF",
-            "App.xaml|Default|StatusChipFillBrush|#3DFEAD0C",
-            "App.xaml|Default|StatusChipTextBrush|#FFC64A",
             "App.xaml|Light|UsageOkBrush|#2E9E4F",
             "App.xaml|Light|UsageCautionBrush|#FEAD0C",
             "App.xaml|Light|UsageDangerBrush|#FE140C",
             "App.xaml|Light|UsageOkTextBrush|#0F7B0F",
             "App.xaml|Light|UsageCautionTextBrush|#9D5D00",
             "App.xaml|Light|UsageDangerTextBrush|#C42B1C",
-            "App.xaml|Light|ResetChipFillBrush|#242F6FED",
-            "App.xaml|Light|ResetChipTextBrush|#0B4A94",
-            "App.xaml|Light|StatusChipFillBrush|#24FEAD0C",
-            "App.xaml|Light|StatusChipTextBrush|#8A5200",
+            "App.xaml|Default|StatusBadgeInfoFillBrush|#227FCA",
+            "App.xaml|Default|StatusBadgeWarningFillBrush|#EC8F2A",
+            "App.xaml|Default|StatusBadgeGlyphBrush|#FFFFFF",
+            "App.xaml|Light|StatusBadgeInfoFillBrush|#227FCA",
+            "App.xaml|Light|StatusBadgeWarningFillBrush|#EC8F2A",
+            "App.xaml|Light|StatusBadgeGlyphBrush|#FFFFFF",
             "Views/PopoverWindow.xaml|Light|IconButtonHoverBrush|#0D000000",
             "Views/PopoverWindow.xaml|Light|IconButtonPressedBrush|#1A000000",
             "Views/PopoverWindow.xaml|Dark|IconButtonHoverBrush|#1FFFFFFF",
             "Views/PopoverWindow.xaml|Dark|IconButtonPressedBrush|#33FFFFFF",
         };
-        Assert.Equal(24, allowed.Count);
+        Assert.Equal(22, allowed.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var failures = new List<string>();
         var root = RepoRoot();

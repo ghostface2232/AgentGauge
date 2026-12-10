@@ -18,6 +18,7 @@ internal static class Strings
         //                       { Korean,            English,             Japanese }
         ["Settings"]          = ["설정",             "Settings",          "設定"],
         ["Tooltip_Disconnect"] = ["연결 해제",        "Disconnect",        "接続解除"],
+        ["Tooltip_More"]       = ["더 보기",          "More options",      "その他のオプション"],
         ["Account_Add"] = ["계정 추가", "Add account", "アカウントを追加"],
         ["Account_Name"] = ["계정 이름", "Account label", "アカウント名"],
         ["Account_GitHubUsername"] = ["GitHub 사용자 이름", "GitHub username", "GitHub ユーザー名"],
@@ -36,7 +37,7 @@ internal static class Strings
         ["ServiceStatus_Unknown"] = ["서비스 상태 확인 불가", "Service status unavailable", "サービス状態を確認できません"],
         ["ServiceStatus_Stale"] = ["서비스 상태 미확인", "Service status unconfirmed", "サービス状態は未確認"],
         ["ServiceStatus_LastKnown"] = ["마지막으로 확인된 상태 · {0}", "Last known status · {0}", "最後に確認した状態 · {0}"],
-        ["ServiceStatus_Detail"] = ["{0}\n서비스 전체 상태라 내 계정 문제와는 다를 수 있어요.\n{1} 확인", "{0}\nThis is the service-wide status and may differ from what you're seeing.\nChecked {1}", "{0}\nサービス全体の状況で、お使いのアカウントの状態とは異なる場合があります。\n{1} 確認"],
+        ["ServiceStatus_Detail"] = ["{0}\n{1} 확인", "{0}\nChecked {1}", "{0}\n{1} 確認"],
         ["Tooltip_Back"]      = ["뒤로",             "Back",              "戻る"],
         ["AddService"]        = ["서비스 추가",        "Add service",       "サービスを追加"],
         ["NoServicesToAdd"]   = ["추가할 서비스가 없습니다", "No services to add", "追加できるサービスがありません"],
@@ -94,8 +95,6 @@ internal static class Strings
         // The switch carries no visible label; the chip beside it states the current state
         // and this name goes to the automation peer and tooltip.
         ["Settings_ShowTool"] = ["도구 표시 (끄면 숨기고 갱신을 멈춥니다)", "Show tool (off hides it and pauses refresh)", "ツールを表示（オフで非表示にし更新を停止）"],
-        ["Tool_Shown"] = ["표시", "Shown", "表示"],
-        ["Tool_Hidden"] = ["숨김", "Hidden", "非表示"],
         ["Empty_AllHidden"] = ["모든 도구가 숨겨져 있습니다.", "All tools are hidden.", "すべてのツールが非表示です。"],
         ["Burndown_Hover"] = ["{0} · {1:0}% 남음", "{0} · {1:0}% left", "{0} · 残り{1:0}%"],
         ["DailyUsage_Label"] = ["일별 보기", "Daily view", "日別表示"],

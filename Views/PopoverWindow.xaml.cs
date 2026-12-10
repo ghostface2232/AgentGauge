@@ -175,7 +175,7 @@ public sealed partial class PopoverWindow : Window
         _usageAutoHide = new AutoHideScrollBar(BodyScroll);
         _settingsAutoHide = new AutoHideScrollBar(SettingsScroll);
 
-        // Press-and-drag reorder for the settings service grid. The usage list's surface is
+        // Press-and-drag reorder for the settings services list. The usage list's surface is
         // created in OnUsagePanelLoaded (its items panel is built by the ItemsControl template).
         _authReorder = new ReorderSurface(
             AuthRepeater,
@@ -736,6 +736,27 @@ public sealed partial class PopoverWindow : Window
         flyout.ShowAt(anchor);
     }
 
+    // A service row's secondary actions, built when the menu opens so each item reflects the
+    // row's current state: switch account only once signed in (signing in is the row's own
+    // button), add account where the tool supports more than one, and remove.
+    private void OnServiceMoreClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: AuthenticationCardViewModel card } anchor) return;
+
+        var flyout = new MenuFlyout();
+        if (card.SupportsCliLogin && !card.NeedsSignIn)
+            flyout.Items.Add(new MenuFlyoutItem { Text = card.LoginButtonText, Command = card.LoginCommand });
+        if (card.CanAddAccount)
+        {
+            var add = new MenuFlyoutItem { Text = Loc.Get("Account_Add") };
+            add.Click += (_, _) => OnAddAccountClicked(anchor, e);
+            flyout.Items.Add(add);
+        }
+        if (flyout.Items.Count > 0) flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(new MenuFlyoutItem { Text = Loc.Get("Tooltip_Disconnect"), Command = card.RemoveCommand });
+        flyout.ShowAt(anchor);
+    }
+
     private void OnAddAccountClicked(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: AuthenticationCardViewModel card } anchor
@@ -1113,7 +1134,7 @@ public sealed partial class PopoverWindow : Window
     ///
     /// Layout-agnostic: it snapshots each slot's laid-out position from the realized
     /// containers, so the same logic drives the usage list (a vertical StackPanel) and the
-    /// settings grid (a 2-column ItemsRepeater). The host element receives the pointer events
+    /// settings services list (a vertical ItemsRepeater). The host element receives the pointer events
     /// and is the pointer-capture target; the supplied accessors map slot index → container
     /// and commit a logical move.
     /// </summary>
@@ -1217,8 +1238,8 @@ public sealed partial class PopoverWindow : Window
 
             // Keep the card within the list's content width so it never crosses into the
             // scroll viewer's edge padding (where it would be clipped). For the full-width
-            // usage list this pins X to 0 (vertical-only drag); for the settings grid it lets
-            // the card move between columns but not past the left/right edge.
+            // lists this pins X to 0 (vertical-only drag); a multi-column layout would let the
+            // card move between columns but not past the left/right edge.
             if (_dragged is not null)
             {
                 var hostWidth = (_host as FrameworkElement)?.ActualWidth ?? double.MaxValue;

@@ -112,6 +112,29 @@
                  is empty, so a bare switch sits 12dip inside the edge every other control
                  (dropdowns, buttons, chips) reaches. The negative right margin lets that
                  empty column hang past the slot so the switch itself lands on the edge. -->
+            <!-- Header status badge, in the manner of the Windows Update icon: a solid
+                 circle (Background) with a white Segoe Fluent glyph (the Content) centred in
+                 it. The circle is an Ellipse: a Border's CornerRadius edge is not
+                 antialiased at this size and reads jagged, and InfoBar's circle glyph has
+                 its ink off the em centre (0..1920 across, 128..2048 down, of 2048). The
+                 glyphs on it are centred plainly, with only the optical lift noted on the
+                 warning glyph. -->
+            <Style x:Key="StatusBadgeStyle" TargetType="ContentControl">
+                <Setter Property="Width" Value="22" />
+                <Setter Property="Height" Value="22" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Foreground" Value="{ThemeResource StatusBadgeGlyphBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContentControl">
+                            <Grid>
+                                <Ellipse Fill="{TemplateBinding Background}" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style x:Key="EdgeAlignedToggleSwitchStyle" TargetType="ToggleSwitch"
                    BasedOn="{StaticResource DefaultToggleSwitchStyle}">
                 <Setter Property="MinWidth" Value="0" />
@@ -124,72 +147,57 @@
             <!-- Compact account card. Header carries the tool name and a disconnect
                  (remove) button; the body shows the CLI login button for Claude/Codex
                  or sign-in guidance for app-login tools (Antigravity). -->
+            <!-- One row of the services list, laid out like the other settings rows:
+                 name and sign-in status on the left, the row's actions on the right edge.
+                 Each row ends in a divider; the list's last row is "add service", so
+                 every service row has one below it. The transparent background makes the
+                 whole row a hit target for the press-and-drag reorder. -->
             <DataTemplate x:Key="AuthCardTemplate">
-                <Border Padding="12" CornerRadius="8"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="8">
-                        <Grid ColumnSpacing="4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding ToolName}" TextWrapping="Wrap"
-                                       VerticalAlignment="Center"
-                                       Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <Button Grid.Column="1" Style="{StaticResource BorderlessIconButtonStyle}"
-                                    MinWidth="28" MinHeight="28" Padding="6"
-                                    Command="{Binding RemoveCommand}" ToolTipService.ToolTip="{loc:Localize Key=Tooltip_Disconnect}">
-                                <FontIcon Glyph="&#xE711;" FontSize="12" />
-                            </Button>
-                        </Grid>
-                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.75"
-                                   Style="{StaticResource CaptionTextBlockStyle}" />
-                        <TextBlock Text="{loc:Localize Key=Account_CopilotNamedOnly}" TextWrapping="Wrap" Opacity="0.75"
-                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                   Visibility="{Binding ShowsNamedCopilotHint, Converter={StaticResource BoolToVis}}" />
-                        <!-- Show/hide: a state chip on the left ("표시"/"숨김") and a bare
-                             switch on the right, on = shown. The long "hide · pause refresh"
-                             header is gone; the chip says the state and the switch's
-                             automation name/tooltip explains the off side. The two chips share
-                             a cell and swap by visibility, so no bool-to-brush converter is
-                             needed: the shown chip borrows the reset chip's informational
-                             tint, the hidden one a neutral control fill. -->
-                        <Grid ColumnSpacing="12" Visibility="{Binding IsDefaultAccount, Converter={StaticResource BoolToVis}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ctrl:SquircleBorder Grid.Column="0" VerticalAlignment="Center"
-                                                 Radius="8" Smoothing="0.75" Padding="8,4,9,5"
-                                                 Fill="{ThemeResource ResetChipFillBrush}"
-                                                 Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
-                                <TextBlock FontSize="11" Text="{Binding VisibilityText}"
-                                           Foreground="{ThemeResource ResetChipTextBrush}"
-                                           Style="{StaticResource CaptionTextBlockStyle}" />
-                            </ctrl:SquircleBorder>
-                            <ctrl:SquircleBorder Grid.Column="0" VerticalAlignment="Center"
-                                                 Radius="8" Smoothing="0.75" Padding="8,4,9,5"
-                                                 Fill="{ThemeResource ControlFillColorSecondaryBrush}"
-                                                 Visibility="{Binding IsHidden, Converter={StaticResource BoolToVis}}">
-                                <TextBlock FontSize="11" Text="{Binding VisibilityText}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Style="{StaticResource CaptionTextBlockStyle}" />
-                            </ctrl:SquircleBorder>
-                            <ToggleSwitch Style="{StaticResource EdgeAlignedToggleSwitchStyle}" Grid.Column="2"
-                                          IsOn="{Binding IsShown, Mode=TwoWay}"
-                                          AutomationProperties.Name="{loc:Localize Key=Settings_ShowTool}"
-                                          ToolTipService.ToolTip="{loc:Localize Key=Settings_ShowTool}" />
-                        </Grid>
-                        <Button Content="{Binding LoginButtonText}" Command="{Binding LoginCommand}"
-                                HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                                Visibility="{Binding SupportsCliLogin, Converter={StaticResource BoolToVis}}" />
-                        <Button Content="{loc:Localize Key=Account_Add}" Click="OnAddAccountClicked"
-                                HorizontalAlignment="Stretch"
-                                Visibility="{Binding CanAddAccount, Converter={StaticResource BoolToVis}}" />
-                    </StackPanel>
-                </Border>
+                <StackPanel Background="{ThemeResource ControlFillColorTransparentBrush}">
+                    <Grid MinHeight="48" Padding="0,8" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding ToolName}" TextTrimming="CharacterEllipsis"
+                                       Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock Text="{loc:Localize Key=Account_CopilotNamedOnly}" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Visibility="{Binding ShowsNamedCopilotHint, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <!-- Only the action the row needs right now stays on it: sign-in, while
+                             the account has no usable login. Switching account, adding one and
+                             removing the tool live in the "more" menu (OnServiceMoreClicked),
+                             so a signed-in row is just its status and its switch. -->
+                        <Button Grid.Column="1" VerticalAlignment="Center" Padding="10,4"
+                                Content="{Binding SignInButtonText}" Command="{Binding LoginCommand}"
+                                Visibility="{Binding NeedsSignIn, Converter={StaticResource BoolToVis}}" />
+                        <!-- Show/hide is a view setting, so it is a plain switch like the
+                             other rows'; its automation name/tooltip explains the off side
+                             (hidden and not refreshed). Named accounts follow their tool's. -->
+                        <ToggleSwitch Grid.Column="3" Style="{StaticResource EdgeAlignedToggleSwitchStyle}"
+                                      IsOn="{Binding IsShown, Mode=TwoWay}"
+                                      AutomationProperties.Name="{loc:Localize Key=Settings_ShowTool}"
+                                      ToolTipService.ToolTip="{loc:Localize Key=Settings_ShowTool}"
+                                      Visibility="{Binding IsDefaultAccount, Converter={StaticResource BoolToVis}}" />
+                        <Button Grid.Column="2" Style="{StaticResource BorderlessIconButtonStyle}"
+                                VerticalAlignment="Center" MinWidth="28" MinHeight="28" Padding="6"
+                                Click="OnServiceMoreClicked"
+                                AutomationProperties.Name="{loc:Localize Key=Tooltip_More}"
+                                ToolTipService.ToolTip="{loc:Localize Key=Tooltip_More}">
+                            <FontIcon Glyph="&#xE712;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <Border Height="1" Margin="0,2"
+                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                </StackPanel>
             </DataTemplate>
           </ResourceDictionary>
         </Grid.Resources>
@@ -381,104 +389,89 @@
                                                 AutomationProperties.Name="{loc:Localize Key=Status_Refreshing}"
                                                 ToolTipService.ToolTip="{loc:Localize Key=Status_Refreshing}" />
                                         </StackPanel>
-                                            <!-- Header chip row: right-aligned, so with one chip it
+                                            <!-- Header status row: right-aligned, so with one item it
                                                  sits on the header's right edge and with both they
-                                                 line up side by side from that edge — the status
-                                                 chip first, the reset chip keeping the edge. Beside the
-                                                 status chip, or beside the API-cost caption, the
-                                                 reset chip drops its label
-                                                 (ShowHeaderChipLabels). The
-                                                 status chip is always icon only; its tooltip and
-                                                 automation name carry the full text. MinHeight="16" on each chip's inner
-                                                 row is the caption's line height, so an icon-only chip
-                                                 keeps the labelled chip's height and the header does
-                                                 not shift when the labels go. -->
+                                                 line up from that edge — the service status first, the
+                                                 reset item keeping the edge. Beside the status item, or
+                                                 beside the API-cost caption, the reset item drops its
+                                                 label (ShowHeaderChipLabels).
+                                                 Each item is a StatusBadgeStyle badge with an optional
+                                                 caption, on no surface of its own: that is how Windows
+                                                 Settings shows a status, and an icon-only item stays a
+                                                 clean circle instead of a badge in a box. MinHeight="22"
+                                                 is the badge's height, so the header does not shift when
+                                                 a label goes. -->
                                             <StackPanel
                                                 Grid.Column="1"
                                                 Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
-                                                Spacing="6">
-                                                <!-- Service-wide incident/maintenance chip. Same squircle,
-                                                     padding, icon size and caption size as the reset chip
-                                                     beside it so the two header chips are one family, but on
-                                                     the warm StatusChip* tint because it flags a condition.
-                                                     It stays a HyperlinkButton (opens the status page, so it
-                                                     keeps the link role and keyboard focus) with the chip as
-                                                     its content; the button's own padding is zeroed so the
-                                                     squircle is the whole hit target. -->
+                                                Spacing="8">
+                                                <!-- Service-wide incident/maintenance: the warning badge, as a
+                                                     link to the status page. The HyperlinkButton's hover and
+                                                     press fills are its feedback; the -1 margin keeps the
+                                                     badge itself in line with the reset item while the hit
+                                                     target stays 24dip. Its border is zeroed: the default 1dip
+                                                     transparent border rounds to whole pixels at 150% and
+                                                     leaves less than the badge's 22dip inside, clipping the
+                                                     circle flat at the top and bottom. Tooltip and automation
+                                                     name carry the text. -->
                                                 <HyperlinkButton
                                                     NavigateUri="{Binding StatusPageUrl}"
                                                     VerticalAlignment="Center" Padding="0" MinHeight="0"
-                                                    CornerRadius="8"
+                                                    Width="24" Height="24" Margin="-1" BorderThickness="0"
+                                                    CornerRadius="{StaticResource ControlCornerRadius}"
                                                     AutomationProperties.Name="{Binding ServiceStatusDescription}"
                                                     ToolTipService.ToolTip="{Binding ServiceStatusDescription}"
                                                     Visibility="{Binding HasServiceStatus, Converter={StaticResource BoolToVis}}">
-                                                    <ctrl:SquircleBorder
-                                                        Radius="8"
-                                                        Smoothing="0.75"
-                                                        Padding="0"
-                                                        Fill="{ThemeResource StatusChipFillBrush}">
-                                                        <!-- Icon only, so the chip is an exact square (25 matches
-                                                             the reset chip's height) with the glyph centred;
-                                                             the text chips' 8,4,9,5 padding is asymmetric. -->
-                                                        <Grid Width="25" Height="25">
-                                                            <FontIcon
-                                                                HorizontalAlignment="Center"
-                                                                VerticalAlignment="Center"
-                                                                FontSize="10"
-                                                                Glyph="&#xE7BA;"
-                                                                Foreground="{ThemeResource StatusChipTextBrush}" />
-                                                        </Grid>
-                                                    </ctrl:SquircleBorder>
+                                                    <ContentControl Style="{StaticResource StatusBadgeStyle}" AutomationProperties.AccessibilityView="Raw"
+                                                                    Background="{ThemeResource StatusBadgeWarningFillBrush}">
+                                                        <!-- Warning (E7BA), the same outline weight as the Sync glyph.
+                                                             Centring already lands its outline on the circle's centre (measured
+                                                             on screen); it is lifted half a dip only because a triangle's mass
+                                                             sits in its base, so a geometrically centred one reads low. -->
+                                                        <FontIcon FontSize="13" Glyph="&#xE7BA;">
+                                                            <FontIcon.RenderTransform>
+                                                                <TranslateTransform Y="-0.5" />
+                                                            </FontIcon.RenderTransform>
+                                                        </FontIcon>
+                                                    </ContentControl>
                                                 </HyperlinkButton>
-                                                <ctrl:SquircleBorder
-                                                    VerticalAlignment="Center"
-                                                    Radius="8"
-                                                    Smoothing="0.75"
-                                                    Padding="8,4,9,5"
-                                                    Fill="{ThemeResource StatusChipFillBrush}"
+                                                <!-- Reset credits: the Sync glyph on the badge, so it never
+                                                     reads as the footer's refresh button. Held resets take the
+                                                     informational blue; an available reset expiring soon
+                                                     turns it caution orange beside the remaining time. -->
+                                                <ctrl:TextLeafPanel
+                                                    Spacing="6" MinHeight="22" VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{Binding ResetCreditsDescription}"
                                                     ToolTipService.ToolTip="{Binding ResetCreditsDescription}"
                                                     Visibility="{Binding HasResetCreditWarning, Converter={StaticResource BoolToVis}}">
-                                                    <ctrl:TextLeafPanel Spacing="4" MinHeight="16"
-                                                        AutomationProperties.Name="{Binding ResetCreditsDescription}">
-                                                        <FontIcon
-                                                            VerticalAlignment="Center"
-                                                            FontSize="10"
-                                                            Glyph="&#xE72C;"
-                                                            Foreground="{ThemeResource StatusChipTextBrush}" />
-                                                        <TextBlock
-                                                            VerticalAlignment="Center"
-                                                            FontSize="11"
-                                                            Text="{Binding WarningResetCreditsText}"
-                                                            Foreground="{ThemeResource StatusChipTextBrush}"
-                                                            Style="{StaticResource CaptionTextBlockStyle}" />
-                                                    </ctrl:TextLeafPanel>
-                                                </ctrl:SquircleBorder>
-                                                <ctrl:SquircleBorder
-                                                    VerticalAlignment="Center"
-                                                    Radius="8"
-                                                    Smoothing="0.75"
-                                                    Padding="8,4,9,5"
-                                                    Fill="{ThemeResource ResetChipFillBrush}"
+                                                    <ContentControl Style="{StaticResource StatusBadgeStyle}" VerticalAlignment="Center"
+                                                                    Background="{ThemeResource StatusBadgeWarningFillBrush}">
+                                                        <FontIcon FontSize="12" Glyph="&#xE895;" />
+                                                    </ContentControl>
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding WarningResetCreditsText}"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}" />
+                                                </ctrl:TextLeafPanel>
+                                                <ctrl:TextLeafPanel
+                                                    Spacing="6" MinHeight="22" VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{Binding ResetBalanceDescription}"
                                                     ToolTipService.ToolTip="{Binding ResetBalanceDescription}"
                                                     Visibility="{Binding ShowResetBalanceChip, Converter={StaticResource BoolToVis}}">
-                                                    <ctrl:TextLeafPanel Spacing="4" MinHeight="16"
-                                                        AutomationProperties.Name="{Binding ResetBalanceDescription}">
-                                                        <FontIcon
-                                                            VerticalAlignment="Center"
-                                                            FontSize="10"
-                                                            Glyph="&#xE72C;"
-                                                            Foreground="{ThemeResource ResetChipTextBrush}" />
-                                                        <TextBlock
-                                                            VerticalAlignment="Center"
-                                                            FontSize="11"
-                                                            Text="{Binding ResetBalanceText}"
-                                                            Foreground="{ThemeResource ResetChipTextBrush}"
-                                                            Style="{StaticResource CaptionTextBlockStyle}"
-                                                            Visibility="{Binding ShowHeaderChipLabels, Converter={StaticResource BoolToVis}}" />
-                                                    </ctrl:TextLeafPanel>
-                                                </ctrl:SquircleBorder>
+                                                    <ContentControl Style="{StaticResource StatusBadgeStyle}" VerticalAlignment="Center"
+                                                                    Background="{ThemeResource StatusBadgeInfoFillBrush}">
+                                                        <FontIcon FontSize="12" Glyph="&#xE895;" />
+                                                    </ContentControl>
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding ResetBalanceText}"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Visibility="{Binding ShowHeaderChipLabels, Converter={StaticResource BoolToVis}}" />
+                                                </ctrl:TextLeafPanel>
                                             </StackPanel>
                                         </Grid>
 
@@ -1086,16 +1079,34 @@
                                Visibility="{Binding Global.HasSettingsNotice, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Margin="4,12,0,0" Text="{loc:Localize Key=Settings_GroupServices}"
                                Style="{StaticResource BodyStrongTextBlockStyle}" />
-                    <!-- One card per tool, side by side at equal width and height.
-                         Data-bound (not indexed) so adding a tool needs no XAML change. -->
-                    <ItemsRepeater x:Name="AuthRepeater" ItemsSource="{Binding Authentication}"
-                                   ItemTemplate="{StaticResource AuthCardTemplate}">
-                        <ItemsRepeater.Layout>
-                            <!-- MinItemWidth lets two cards share the ~328dip content width
-                                 (8dip gap); ItemsStretch=Fill then stretches them to equal width. -->
-                            <UniformGridLayout MinItemWidth="120" MinColumnSpacing="8" MinRowSpacing="8" ItemsStretch="Fill" />
-                        </ItemsRepeater.Layout>
-                    </ItemsRepeater>
+                    <!-- The services list: one card, one row per registered tool (data-bound,
+                         so adding a tool needs no XAML change), closed by the "add service" row.
+                         A flyout built in code from the registry's unregistered tools picks
+                         which one to add. -->
+                    <Border CornerRadius="8"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                            Padding="14,4">
+                        <StackPanel>
+                            <ItemsRepeater x:Name="AuthRepeater" ItemsSource="{Binding Authentication}"
+                                           ItemTemplate="{StaticResource AuthCardTemplate}">
+                                <ItemsRepeater.Layout>
+                                    <StackLayout />
+                                </ItemsRepeater.Layout>
+                            </ItemsRepeater>
+                            <Button x:Name="AddServiceButton" Margin="-8,4" Padding="8,10"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Style="{StaticResource BorderlessIconButtonStyle}"
+                                    ctrl:PressFeedback.IsEnabled="False"
+                                    Click="OnAddServiceClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                    <TextBlock Text="{loc:Localize Key=AddService}"
+                                               Style="{StaticResource BodyTextBlockStyle}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
                 </ScrollViewer>
 
@@ -1113,26 +1124,15 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" VerticalAlignment="Center" Opacity="0.7"
                                    Text="{Binding VersionText}"
                                    Style="{StaticResource CaptionTextBlockStyle}" />
-                        <!-- Entry point to connect another service. A flyout (built in code
-                             from the registry's available tools) picks which one to add.
-                             Icon-only to match the header's borderless buttons; label is in the tooltip. -->
-                        <Button x:Name="AddServiceButton" Grid.Column="1"
-                                Style="{StaticResource BorderlessIconButtonStyle}"
-                                Padding="8,9" VerticalAlignment="Center"
-                                Click="OnAddServiceClicked"
-                                ToolTipService.ToolTip="{loc:Localize Key=AddService}">
-                            <FontIcon Glyph="&#xE192;" FontSize="14" />
-                        </Button>
                         <!-- Update action: Sync glyph while checking, Download once a release is found.
                              Status/label surfaced on hover via the tooltip. While an action is
                              running, the button is swapped for a small ring spinner so the
                              (now hidden) installer's progress is reflected in-app. -->
-                        <Grid Grid.Column="2">
+                        <Grid Grid.Column="1">
                             <Button Style="{StaticResource BorderlessIconButtonStyle}"
                                     Padding="8,9" VerticalAlignment="Center"
                                     Command="{Binding ActionCommand}"

@@ -52,7 +52,7 @@
 `AnimateNotificationOptions`만 `_uiSettings.AnimationsEnabled` 확인(`PopoverWindow.xaml.cs:527`). 표시 슬라이드인(:437-471), 사용량↔설정 전환(:638-688, `EnableDependentAnimation` X 이동 포함), 스크롤바 페이드(:848-880), 재정렬 시프트(:1211-1247)는 무조건 실행. 명시적 `Storyboard`는 OS 설정으로 자동 억제되지 않음.
 **수정 방향**: 모든 스토리보드를 `UISettings.AnimationsEnabled`로 게이트하고 끝 상태로 점프(디스클로저가 패턴 예시).
 
-### M7. `AddServiceButton` 위치가 스펙과 불일치
+### M7. `AddServiceButton` 위치가 스펙과 불일치 — ✅ 수정됨
 `Views/PopoverWindow.xaml:713-719` — AGENTS.md §Settings panel은 "+" 버튼이 **스크롤 본문 안**, 인증 카드 다음이라 명시하지만 실제로는 Row 2 푸터 바(더구나 `DataContext=Update`인 영역) 안에 있음. 코드 비하인드 핸들러와 파스타임 툴팁 덕에 동작만 할 뿐.
 **수정 방향**: 버튼을 `AuthRepeater` 뒤 스크롤 안으로 이동하거나 AGENTS.md를 실태에 맞게 수정 — 둘 중 하나로 정합화.
 
