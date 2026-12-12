@@ -141,6 +141,7 @@ public sealed class ApiCostScannerTests : IDisposable
     [InlineData("gpt-6-luna", true)]
     [InlineData("claude-mythos-5-1", true)]
     [InlineData("gpt-6.1-sol", true)]
+    [InlineData("gpt-6.3-astra", true)]
     [InlineData("claude-haiku-5-5", true)]
     [InlineData("opus", false)]
     [InlineData("<synthetic>", false)]

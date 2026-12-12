@@ -73,6 +73,7 @@ public enum ApiCostPricing {
         // OpenAI (Codex): the 272K prompt tier doubles the rate. "codex-auto-review" is not
         // here: see `excluded`. The 6.2 and terra rows list no cache-write price; they follow the
         // other GPT-6 rows (1.25x input).
+        "gpt-6.3-astra": rates("8", "0.4", "10", "40", longAbove: 272_000, tier("16", "0.8", "20", "60")),
         "gpt-6.2-astra": rates("8", "0.4", "10", "40", longAbove: 272_000, tier("16", "0.8", "20", "60")),
         "gpt-6.2-sol": rates("2", "0.1", "2.5", "10", longAbove: 272_000, tier("4", "0.2", "5", "15")),
         "gpt-6.1-terra": rates("1", "0.05", "1.25", "5", longAbove: 272_000, tier("2", "0.1", "2.5", "7.5")),

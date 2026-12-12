@@ -59,6 +59,7 @@ public static class ApiCostPricing
         ["claude-3-5-haiku"] = new(0.8m, 0.08m, 1, 4),
         // ── OpenAI (Codex) — the 272K prompt tier doubles the rate ───────
         // "codex-auto-review" is not here: see Excluded.
+        ["gpt-6.3-astra"] = new(8, 0.4m, 10, 40, 272_000, new(16, 0.8m, 20, 60)),
         // The 6.2 and terra rows list no cache-write price; they follow the other GPT-6 rows (1.25x input).
         ["gpt-6.2-astra"] = new(8, 0.4m, 10, 40, 272_000, new(16, 0.8m, 20, 60)),
         ["gpt-6.2-sol"] = new(2, 0.1m, 2.5m, 10, 272_000, new(4, 0.2m, 5, 15)),
