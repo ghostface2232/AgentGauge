@@ -64,6 +64,45 @@ public sealed class AuthenticationProviderTests
     }
 
     [Fact]
+    public async Task ALoginOutlivesAnAnswerFromBeforeIt()
+    {
+        var source = new SequencedSource(Unavailable(), Missing(), Available());
+        var state = await Create(source, new FakeLocator("codex.exe"), new FakeRunner()).LoginAsync();
+        Assert.Equal(AuthenticationStatus.Available, state.Status);
+    }
+
+    [Fact]
+    public async Task ALoginWhoseCredentialCannotBeReadYetIsNotAFailure()
+    {
+        var state = await Create(new SequencedSource(Unavailable()), new FakeLocator("codex.exe"), new FakeRunner()).LoginAsync();
+        Assert.Equal(AuthenticationStatus.Available, state.Status);
+    }
+
+    [Fact]
+    public async Task AnAcceptedReadRecoversACardWhoseFirstCredentialReadWasUnavailable()
+    {
+        var provider = Create(new SequencedSource(Unavailable()), new FakeLocator("codex.exe"), new FakeRunner());
+        Assert.Equal(AuthenticationStatus.Missing, (await provider.RefreshStateAsync()).Status);
+
+        provider.ReportCredentialsAccepted();
+
+        Assert.Equal(AuthenticationStatus.Available, provider.State.Status);
+    }
+
+    private static CredentialReadResult Unavailable() => new() { Tool = ToolKind.Codex, Status = CredentialReadStatus.TemporarilyUnavailable };
+    private static CredentialReadResult Missing() => new() { Tool = ToolKind.Codex, Status = CredentialReadStatus.Missing };
+
+    /// <summary>Returns each result in turn, repeating the last one thereafter.</summary>
+    private sealed class SequencedSource(params CredentialReadResult[] results) : ICredentialSource
+    {
+        private int _reads;
+        public CredentialOwner Owner => CredentialOwner.CliLocal;
+        public CredentialSource Source => CredentialSource.CliLocal;
+        public Task<CredentialReadResult> ReadAsync(ToolKind tool, CancellationToken cancellationToken = default)
+            => Task.FromResult(results[Math.Min(_reads++, results.Length - 1)]);
+    }
+
+    [Fact]
     public async Task CancellationBecomesClearFailedState()
     {
         var runner = new CancellingRunner();

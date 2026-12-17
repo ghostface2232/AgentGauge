@@ -196,6 +196,44 @@ public sealed class CredentialSourceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(""" "accessToken":"t","refreshToken":"r","expiresAt":1000,"subscriptionType":"max" """, true)]
+    [InlineData(""" "accessToken":"t","refreshToken":"r","expiresAt":1000,"scopes":["user:profile","user:inference"] """, true)]
+    [InlineData(""" "accessToken":"","refreshToken":"r","subscriptionType":"max" """, true)]
+    // A dead login as Claude Code leaves it: the plan stays, both tokens are blanked.
+    [InlineData(""" "accessToken":"","refreshToken":"","expiresAt":0,"scopes":["user:inference"],"subscriptionType":"max" """, false)]
+    [InlineData(""" "accessToken":"t","refreshToken":"r","expiresAt":1000 """, false)]
+    [InlineData(""" "accessToken":"t","refreshToken":"r","expiresAt":1000,"scopes":["user:profile"] """, false)]
+    [InlineData(""" "accessToken":"t","expiresAt":1000,"subscriptionType":"max" """, false)]
+    public async Task ClaudeRefreshabilityMirrorsTheCli(string oauth, bool canRefresh)
+    {
+        Write(".claude/.credentials.json", "{\"claudeAiOauth\":{" + oauth + "}}");
+        var result = await Source().ReadAsync(ToolKind.ClaudeCode);
+        Assert.Equal(CredentialReadStatus.Invalid, result.Status);
+        Assert.Equal(canRefresh, result.CanRefresh);
+    }
+
+    [Fact]
+    public async Task ChainKeepsATemporarilyUnavailableSourceApartFromASignOut()
+    {
+        var chain = new CredentialSourceChain([Source(), new UnavailableCopilotSource()]);
+        Assert.Equal(CredentialReadStatus.TemporarilyUnavailable, (await chain.ReadAsync(ToolKind.GitHubCopilot)).Status);
+        Assert.Equal(CredentialReadStatus.Missing, (await chain.ReadAsync(ToolKind.Codex)).Status);
+    }
+
+    private sealed class UnavailableCopilotSource : ICredentialSource
+    {
+        public CredentialOwner Owner => CredentialOwner.CliLocal;
+        public CredentialSource Source => CredentialSource.CliLocal;
+        public Task<CredentialReadResult> ReadAsync(ToolKind tool, CancellationToken cancellationToken = default)
+            => Task.FromResult(new CredentialReadResult
+            {
+                Tool = tool,
+                Status = tool == ToolKind.GitHubCopilot
+                    ? CredentialReadStatus.TemporarilyUnavailable : CredentialReadStatus.Missing,
+            });
+    }
+
+    [Theory]
     [InlineData("max", "default_claude_max_5x", "Max 5x")]
     [InlineData("max", null, "Max")]
     [InlineData("pro", null, "Pro")]

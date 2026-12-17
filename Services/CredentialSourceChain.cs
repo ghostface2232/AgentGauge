@@ -27,13 +27,15 @@ public sealed class CredentialSourceChain : ICredentialSource
     public async Task<CredentialReadResult> ReadAsync(ToolKind tool, CancellationToken cancellationToken = default)
     {
         CredentialReadResult? invalid = null;
+        CredentialReadResult? unavailable = null;
         foreach (var source in _sources)
         {
             var result = await source.ReadAsync(tool, cancellationToken);
             if (result.Status == CredentialReadStatus.Available) return result;
             if (result.Status == CredentialReadStatus.Invalid) invalid ??= result;
+            if (result.Status == CredentialReadStatus.TemporarilyUnavailable) unavailable ??= result;
         }
-        return invalid ?? new CredentialReadResult
+        return invalid ?? unavailable ?? new CredentialReadResult
         {
             Tool = tool,
             Status = CredentialReadStatus.Missing,

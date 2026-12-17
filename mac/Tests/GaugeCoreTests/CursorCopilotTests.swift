@@ -567,6 +567,64 @@ final class GitHubCopilotCredentialTests: XCTestCase {
         XCTAssertNil(missing)
     }
 
+    /// Answers nobody until `finish`, then everyone, recording each start.
+    final class HeldRunner: ProcessRunning, @unchecked Sendable {
+        private let lock = NSLock()
+        private var waiting: [CheckedContinuation<ProcessResult, Never>] = []
+        private var answer: ProcessResult?
+        private var recordedTimeouts: [TimeInterval] = []
+        var timeouts: [TimeInterval] { lock.withLock { recordedTimeouts } }
+
+        func run(_ executable: URL, arguments: [String], environment: [String: String],
+                 timeout: TimeInterval, captureOutput: Bool) async -> ProcessResult {
+            await withCheckedContinuation { continuation in
+                let ready = lock.withLock { () -> ProcessResult? in
+                    recordedTimeouts.append(timeout)
+                    if answer == nil { waiting.append(continuation) }
+                    return answer
+                }
+                if let ready { continuation.resume(returning: ready) }
+            }
+        }
+
+        func finish(_ result: ProcessResult) {
+            let held = lock.withLock { () -> [CheckedContinuation<ProcessResult, Never>] in
+                answer = result
+                defer { waiting = [] }
+                return waiting
+            }
+            held.forEach { $0.resume(returning: result) }
+        }
+    }
+
+    func testASlowGhIsLeftRunningAndJoinedByTheNextRead() async throws {
+        let home = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let runner = HeldRunner()
+        let reader = GitHubCLITokenReader(locator: FakeLocator(URL(fileURLWithPath: "/opt/homebrew/bin/gh")),
+                                          runner: runner, username: nil, patience: 0.2)
+        let source = GitHubCopilotCredentialSource(tokenReader: reader, environment: [:], homeDirectory: home)
+
+        // Not an answer, so not a sign-out either; and the second read starts no second gh.
+        for _ in 0..<2 {
+            let slow = await source.read(interactive: false)
+            XCTAssertEqual(slow, .invalid(.temporarilyUnavailable))
+        }
+        XCTAssertEqual(runner.timeouts, [GitHubCLITokenReader.hardLimit])
+
+        runner.finish(ProcessResult(exitCode: 0, timedOut: false, launched: true, output: Data("gho_x\n".utf8)))
+        var read = await source.read(interactive: false)
+        for _ in 0..<50 where read == .invalid(.temporarilyUnavailable) { read = await source.read(interactive: false) }
+        XCTAssertEqual(read, .available(ToolCredential(accessToken: "gho_x")))
+    }
+
+    func testATokenIssuedForAnotherHostIsNeverUsed() {
+        for key in ["ghe.corp.example", "acme.ghe.com:Iv1.abc", "github.com.corp.example:Iv1.abc", "notgithub.com"] {
+            let json = "{\"\(key)\":{\"oauth_token\":\"gho_file\"}}"
+            XCTAssertNil(GitHubCopilotCredentialSource.oauthToken(in: Data(json.utf8)), key)
+        }
+    }
+
     func testNamedAccountUsesGitHubUserWithoutFallingBackToDefaultFiles() async throws {
         let home = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: home) }

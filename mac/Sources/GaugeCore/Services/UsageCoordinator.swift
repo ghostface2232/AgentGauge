@@ -383,7 +383,7 @@ public actor UsageCoordinator {
                 state.auth = .rejected
             case .credentialUnreadable(.keychainDenied):
                 state.auth = .keychainDenied
-            case .credentialUnreadable:
+            case .credentialUnreadable(let problem) where problem != .temporarilyUnavailable:
                 state.auth = .unreadable
             default:
                 Log.write("coordinator", "\(key.tool.displayName) refresh failed: \(Self.describe(error))")

@@ -65,6 +65,12 @@ public sealed record CredentialReadResult
     public required CredentialReadStatus Status { get; init; }
     public ToolCredential? Credential { get; init; }
     public string? Message { get; init; }
+
+    /// <summary>
+    /// For an <see cref="CredentialReadStatus.Invalid"/> read, whether running the tool's CLI could
+    /// recover it. False when the CLI itself would decline, so only a new sign-in helps.
+    /// </summary>
+    public bool CanRefresh { get; init; } = true;
 }
 
 public enum AuthenticationStatus

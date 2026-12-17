@@ -244,7 +244,12 @@ final class CredentialParsingTests: XCTestCase {
         let expired = #"{"claudeAiOauth":{"accessToken":"tok","refreshToken":"r","expiresAt":1000,"scopes":["user:profile","user:inference"]}}"#
         XCTAssertEqual(CredentialParsing.claude(from: Data(expired.utf8), now: now), .invalid(.expired))
         XCTAssertEqual(CredentialParsing.claude(from: Data("{".utf8), now: now), .invalid(.unreadable))
-        XCTAssertEqual(CredentialParsing.claude(from: Data(#"{"claudeAiOauth":{"accessToken":""}}"#.utf8), now: now), .invalid(.noToken))
+        XCTAssertEqual(CredentialParsing.claude(from: Data(#"{"claudeAiOauth":{"accessToken":""}}"#.utf8), now: now), .invalid(.expiredUnrefreshable))
+        let blankToken = #"{"claudeAiOauth":{"accessToken":"","refreshToken":"r","subscriptionType":"max"}}"#
+        XCTAssertEqual(CredentialParsing.claude(from: Data(blankToken.utf8), now: now), .invalid(.noToken))
+        // A dead login as Claude Code leaves it: the plan stays, both tokens are blanked.
+        let dead = #"{"claudeAiOauth":{"accessToken":"","refreshToken":"","expiresAt":0,"scopes":["user:inference"],"subscriptionType":"max"}}"#
+        XCTAssertEqual(CredentialParsing.claude(from: Data(dead.utf8), now: now), .invalid(.expiredUnrefreshable))
     }
 
     func testSignedOutDocumentsReadAsMissing() {

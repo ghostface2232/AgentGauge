@@ -41,8 +41,10 @@ public sealed class ClaudeProvider : UsageProviderBase
     // Required beta header for the OAuth usage endpoint.
     private const string OAuthBetaHeader = "oauth-2025-04-20";
 
-    // The endpoint buckets the claude-code product agent more leniently than others.
-    internal const string UserAgent = "claude-cli/2.1.321 (external, cli)";
+    // The endpoint buckets the claude-code product agent more leniently than others. It also
+    // withholds reset grants from versions it considers too old (`ineligible_reason: cli_version`),
+    // so keep this near the current release.
+    internal const string UserAgent = "claude-cli/2.1.351 (external, cli)";
 
     private static readonly UsageFetchPolicy Policy = new()
     {

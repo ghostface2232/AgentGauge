@@ -21,6 +21,8 @@ public sealed class CliAuthenticationProvider : IAuthenticationProvider
     private string? _lastCredentialFingerprint;
     private string? _rejectedCredentialFingerprint;
     private bool _credentialsRejected;
+    // The last read could not ask the source, so State may be older than the login it describes.
+    private bool _credentialsUnread;
 
     public CliAuthenticationProvider(
         ToolKind tool, ICredentialSource credentials, ICliLocator locator, ICliProcessRunner runner,
@@ -82,6 +84,20 @@ public sealed class CliAuthenticationProvider : IAuthenticationProvider
             if (result.ExitCode != 0) return SetState(Failed(Loc.Format("Auth_LoginBadExit", result.ExitCode)));
 
             var credential = await _credentials.ReadAsync(Tool, cancellationToken);
+            // A slow gh started before this login may still be answering, and a read joins it
+            // (see GitHubCliTokenReader), so an empty answer is asked again before it counts.
+            for (var retry = 0; retry < 2 && credential.Status
+                is CredentialReadStatus.Missing or CredentialReadStatus.TemporarilyUnavailable; retry++)
+            {
+                credential = await _credentials.ReadAsync(Tool, cancellationToken);
+            }
+            if (credential.Status == CredentialReadStatus.TemporarilyUnavailable)
+            {
+                // The CLI reported success and nothing contradicts it; the next usage read decides.
+                _credentialsRejected = false;
+                _rejectedCredentialFingerprint = null;
+                return SetState(NewState(AuthenticationStatus.Available, _credentials.Source, Loc.Get("Auth_SignedIn")));
+            }
             if (credential.Status != CredentialReadStatus.Available)
             {
                 return SetState(Failed(Loc.Get("Auth_CredentialNotFound")));
@@ -111,11 +127,12 @@ public sealed class CliAuthenticationProvider : IAuthenticationProvider
 
     public void ReportCredentialsAccepted()
     {
-        if (IsLoginRunning || (!_credentialsRejected && _missingMessage is null))
+        if (IsLoginRunning || (!_credentialsRejected && !_credentialsUnread && _missingMessage is null))
         {
             return;
         }
         _credentialsRejected = false;
+        _credentialsUnread = false;
         _rejectedCredentialFingerprint = null;
         // Flip the card back to signed-in right away; the exact plan label is refreshed on
         // the next RefreshStateAsync (the credential file already has it).
@@ -127,6 +144,7 @@ public sealed class CliAuthenticationProvider : IAuthenticationProvider
 
     private AuthenticationState FromCredential(CredentialReadResult result)
     {
+        _credentialsUnread = result.Status == CredentialReadStatus.TemporarilyUnavailable;
         if (result.Status == CredentialReadStatus.Available)
         {
             var credential = result.Credential!;
