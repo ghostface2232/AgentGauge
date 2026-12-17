@@ -8,6 +8,11 @@ namespace Gauge.Services;
 /// token's storage (keyring or hosts.yml) and its refresh, so reading it this way works
 /// wherever gh is signed in and can never disturb gh's own login. The token is a secret: it is
 /// returned in memory only and never logged. Portable — gh is found via PATH, not a fixed path.
+///
+/// gh must not be killed after a short wait. Expiring tokens (the default for a new sign-in since
+/// gh 2.108) are rotated by this very command: the server retires the old refresh token as soon as
+/// it answers, so a gh that dies before storing the new one signs the user out of gh. A slow read
+/// therefore stops waiting and leaves gh running (https://github.com/cli/cli/pull/15335).
 /// </summary>
 public interface IGitHubCliTokenReader
 {
@@ -24,26 +29,67 @@ public sealed class GitHubCliReadException(string message) : Exception(message);
 
 public sealed class GitHubCliTokenReader : IGitHubCliTokenReader
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultPatience = TimeSpan.FromSeconds(10);
+
+    // gh may wait 60 seconds for its refresh lock and then 2 minutes for the exchange, so a gh
+    // still running after this is stuck rather than refreshing.
+    private static readonly TimeSpan HardLimit = TimeSpan.FromMinutes(5);
+
     private readonly ICliLocator _locator;
     private readonly string? _user;
+    private readonly TimeSpan _patience;
+    private readonly object _sync = new();
+    private Task<string?>? _running;
 
     public GitHubCliTokenReader(ICliLocator? locator = null, string? user = null)
+        : this(locator, user, DefaultPatience)
+    {
+    }
+
+    internal GitHubCliTokenReader(ICliLocator? locator, string? user, TimeSpan patience)
     {
         if (user is not null && !ToolAccount.IsValidLabel(ToolKind.GitHubCopilot, user))
             throw new ArgumentException("Expected a GitHub username.", nameof(user));
         _locator = locator ?? new CliLocator();
         _user = user;
+        _patience = patience;
     }
 
     public async Task<string?> ReadTokenAsync(CancellationToken cancellationToken)
     {
-        var executable = _locator.Find("gh");
-        if (executable is null)
+        cancellationToken.ThrowIfCancellationRequested();
+        Task<string?> run;
+        lock (_sync)
         {
-            return null;
+            // A gh an earlier read gave up on is joined, so slow reads never pile up processes.
+            if (_running is not { IsCompleted: false })
+            {
+                if (_locator.Find("gh") is not { } executable)
+                {
+                    return null;
+                }
+                _running = RunAsync(executable);
+                // Nobody may be waiting by the time it fails.
+                _ = _running.ContinueWith(static task => _ = task.Exception, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+            run = _running;
         }
 
+        try
+        {
+            return await run.WaitAsync(_patience, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            DiagnosticsLog.Write("auth", "gh auth token timed out");
+            throw new GitHubCliReadException("gh timed out.");
+        }
+    }
+
+    private async Task<string?> RunAsync(string executable)
+    {
         var startInfo = new ProcessStartInfo
         {
             UseShellExecute = false,
@@ -86,14 +132,13 @@ public sealed class GitHubCliTokenReader : IGitHubCliTokenReader
                 throw new GitHubCliReadException("gh did not start.");
             }
 
-            using var timeoutCts = new CancellationTokenSource(Timeout);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            using var limit = new CancellationTokenSource(HardLimit);
             // Read stdout (the token) and drain stderr so a full pipe can't deadlock WaitForExit.
-            var stdoutTask = process.StandardOutput.ReadToEndAsync(linked.Token);
-            var drainErr = process.StandardError.ReadToEndAsync(linked.Token);
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(limit.Token);
+            var drainErr = process.StandardError.ReadToEndAsync(limit.Token);
             try
             {
-                await process.WaitForExitAsync(linked.Token);
+                await process.WaitForExitAsync(limit.Token);
                 var token = (await stdoutTask).Trim();
                 try { await drainErr; } catch { /* stderr discarded */ }
                 // Only a clean exit yields a usable token; a non-zero exit means gh is signed out.
@@ -101,14 +146,8 @@ public sealed class GitHubCliTokenReader : IGitHubCliTokenReader
             }
             catch (OperationCanceledException)
             {
-                // Kill the gh process so neither our own timeout nor a caller cancel (app exit /
-                // aborted refresh) leaves an orphaned child.
                 TryKill(process);
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                DiagnosticsLog.Write("auth", "gh auth token timed out");
+                DiagnosticsLog.Write("auth", "gh auth token was stuck and was ended");
                 throw new GitHubCliReadException("gh timed out.");
             }
         }

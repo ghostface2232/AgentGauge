@@ -71,7 +71,7 @@ public sealed class CliCredentialSource : ICredentialSource
             }
             if (oauth.GetStringOrNull("accessToken") is not { Length: > 0 } token)
             {
-                return Invalid(ToolKind.ClaudeCode, Loc.Get("Cred_ClaudeNoToken"));
+                return Invalid(ToolKind.ClaudeCode, Loc.Get("Cred_ClaudeNoToken"), IsClaudeRefreshable(oauth));
             }
 
             var expiresAt = oauth.GetInt64OrNull("expiresAt") is { } ms
@@ -79,7 +79,7 @@ public sealed class CliCredentialSource : ICredentialSource
                 : (DateTimeOffset?)null;
             if (expiresAt is { } expiry && expiry <= DateTimeOffset.UtcNow)
             {
-                return Invalid(ToolKind.ClaudeCode, Loc.Get("Cred_ClaudeExpired"));
+                return Invalid(ToolKind.ClaudeCode, Loc.Get("Cred_ClaudeExpired"), IsClaudeRefreshable(oauth));
             }
 
             var (plan, subject) = ReadClaudeProfile(profilePath);
@@ -255,10 +255,23 @@ public sealed class CliCredentialSource : ICredentialSource
         Tool = tool, Status = CredentialReadStatus.Missing, Message = Loc.Get("Cred_Missing"),
     };
 
-    private static CredentialReadResult Invalid(ToolKind tool, string message) => new()
+    private static CredentialReadResult Invalid(ToolKind tool, string message, bool canRefresh = true) => new()
     {
-        Tool = tool, Status = CredentialReadStatus.Invalid, Message = message,
+        Tool = tool, Status = CredentialReadStatus.Invalid, Message = message, CanRefresh = canRefresh,
     };
+
+    /// <summary>
+    /// Mirrors Claude Code's own refresh precondition: a refresh token, and either a
+    /// <c>scopes</c> array containing <c>user:inference</c> or a <c>subscriptionType</c>. A dead
+    /// login has been observed (2.1.348) as a document that keeps its plan fields with
+    /// <c>accessToken</c> and <c>refreshToken</c> blanked and <c>expiresAt</c> 0. The CLI reports
+    /// that as signed out, so running it would only start the user's MCP servers to no effect.
+    /// </summary>
+    private static bool IsClaudeRefreshable(JsonElement oauth)
+        => oauth.GetStringOrNull("refreshToken") is { Length: > 0 }
+            && (!string.IsNullOrWhiteSpace(oauth.GetStringOrNull("subscriptionType"))
+                || oauth.TryGetArray("scopes", out var scopes) && scopes.EnumerateArray().Any(scope =>
+                    scope.ValueKind == JsonValueKind.String && scope.GetString() == "user:inference"));
 
     /// <summary>
     /// Reads the <c>exp</c> claim (Unix seconds) from a JWT's payload without validating

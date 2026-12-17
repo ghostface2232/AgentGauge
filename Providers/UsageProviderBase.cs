@@ -119,7 +119,7 @@ public abstract class UsageProviderBase : IUsageProvider
         // (it owns the refresh-token rotation, so this can't break its login), then
         // re-read. Done before the fingerprint check below so a successful refresh
         // doesn't read as an account switch.
-        if (credentialResult.Status == CredentialReadStatus.Invalid && _refresher is not null
+        if (credentialResult is { Status: CredentialReadStatus.Invalid, CanRefresh: true } && _refresher is not null
             && await _refresher.TryRefreshAsync(cancellationToken))
         {
             credentialResult = await _credentials.ReadAsync(Tool, cancellationToken);

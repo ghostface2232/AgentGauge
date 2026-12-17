@@ -35,12 +35,14 @@ public struct ToolCredential: Sendable, Equatable {
 
 public enum CredentialProblem: Sendable, Equatable {
     case expired
-    /// Expired, and the CLI would refuse to refresh it (see `CredentialParsing.claude`), so
-    /// only a new sign-in helps.
+    /// Expired or blanked, and the CLI would refuse to refresh it (see
+    /// `CredentialParsing.claude`), so only a new sign-in helps.
     case expiredUnrefreshable
     case noToken
     case unreadable
     case keychainDenied
+    /// The source did not answer (a slow `gh`), which says nothing about the login.
+    case temporarilyUnavailable
 
     /// Whether running the CLI's own bootstrap could fix it. A denied keychain prompt or an
     /// unreadable file is not something a token refresh repairs.
@@ -59,7 +61,7 @@ public enum CredentialRead: Sendable, Equatable {
     /// The credential could not be seen at all, so nothing is known about whose it is, or
     /// whether it changed. Every other outcome read the source and can be judged.
     var leavesAccountUnknown: Bool {
-        self == .invalid(.unreadable) || self == .invalid(.keychainDenied)
+        self == .invalid(.unreadable) || self == .invalid(.keychainDenied) || self == .invalid(.temporarilyUnavailable)
     }
 }
 
@@ -79,7 +81,9 @@ public enum CredentialParsing {
         // Signing out removes only this object: the document (the keychain item, or the file)
         // stays behind holding other logins such as `mcpOAuth`, so its absence means signed out.
         guard let oauth = root.object("claudeAiOauth") else { return .missing }
-        guard let token = oauth.string("accessToken"), !token.isEmpty else { return .invalid(.noToken) }
+        guard let token = oauth.string("accessToken"), !token.isEmpty else {
+            return .invalid(isClaudeRefreshable(oauth) ? .noToken : .expiredUnrefreshable)
+        }
         let expiresAt = oauth.int64("expiresAt").map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
         if let expiresAt, expiresAt <= now {
             return .invalid(isClaudeRefreshable(oauth) ? .expired : .expiredUnrefreshable)
@@ -95,7 +99,9 @@ public enum CredentialParsing {
     /// `scopes` array containing `user:inference` or a `subscriptionType`. A stripped
     /// three-field document (`accessToken`/`refreshToken`/`expiresAt`) has been observed in the
     /// keychain item; for it every CLI command, even the forced 401 path, declines to refresh,
-    /// so delegating to the CLI would only spawn it to no effect.
+    /// so delegating to the CLI would only spawn it to no effect. A dead login has also been
+    /// observed (2.1.348 on Windows) with its plan fields kept, `accessToken` and `refreshToken`
+    /// blanked and `expiresAt` 0, which the CLI reports as signed out.
     static func isClaudeRefreshable(_ oauth: JSONObject) -> Bool {
         guard let refreshToken = oauth.string("refreshToken"), !refreshToken.isEmpty else { return false }
         let scopes = (oauth.storage["scopes"] as? [Any])?.compactMap { $0 as? String } ?? []

@@ -73,8 +73,10 @@ public struct ClaudeEndpoint: UsageEndpoint {
     static let url = URL(string: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1")!
     static let plainURL = URL(string: "https://api.anthropic.com/api/oauth/usage")!
     // The endpoint buckets the claude-code agent less aggressively than arbitrary ones —
-    // the one place a known client's UA is matched, for interop, not deception.
-    static let userAgent = "claude-cli/2.1.321 (external, cli)"
+    // the one place a known client's UA is matched, for interop, not deception. It also
+    // withholds reset grants from versions it considers too old (`ineligible_reason: cli_version`),
+    // so keep this near the current release.
+    static let userAgent = "claude-cli/2.1.351 (external, cli)"
 
     public init() {}
 

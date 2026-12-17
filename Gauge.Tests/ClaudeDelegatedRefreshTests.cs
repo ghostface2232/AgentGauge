@@ -42,6 +42,17 @@ public sealed class ClaudeDelegatedRefreshTests
     }
 
     [Fact]
+    public async Task ALoginTheCliCannotRefreshAsksForSignInWithoutRunningIt()
+    {
+        var refresher = new FakeRefresher(ran: true);
+        var provider = new ClaudeProvider(new HttpClient(new StubHandler(UsageJson)),
+            new SequencedSource(Invalid() with { CanRefresh = false }), refresher);
+
+        await Assert.ThrowsAsync<AuthenticationRequiredException>(() => provider.GetSnapshotAsync(default));
+        Assert.Equal(0, refresher.Calls);
+    }
+
+    [Fact]
     public async Task SkippedRefreshDoesNotReReadAndStillThrows()
     {
         var source = new SequencedSource(Invalid(), Available("unused"));

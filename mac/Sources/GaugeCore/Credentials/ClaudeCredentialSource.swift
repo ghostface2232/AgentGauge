@@ -316,7 +316,7 @@ public actor ClaudeCredentialSource: CredentialSource {
     private func parse(_ document: Data) -> CredentialRead {
         let result = CredentialParsing.claude(from: document, now: now())
         if result == .invalid(.expiredUnrefreshable) {
-            Log.write("auth", "Claude keychain token is expired and lacks the fields Claude Code needs to refresh it; sign-in required")
+            Log.write("auth", "Claude keychain login is expired or blanked and lacks the fields Claude Code needs to refresh it; sign-in required")
         }
         return result
     }
