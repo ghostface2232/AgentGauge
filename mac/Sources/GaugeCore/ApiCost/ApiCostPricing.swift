@@ -123,6 +123,7 @@ public enum ApiCostPricing {
         "gemini-4-neon": rates("3", "0.15", nil, "15"),
         "gemini-4-hydrogen": rates("1.5", "0.075", nil, "7.5"),
         "gemini-4-hydrogen-tiered": rates("1.5", "0.075", nil, "7.5"),
+        "gemini-helium": rates("1.5", "0.075", nil, "7.5"),
         "gemini-3.8-flash": rates("0.75", "0.075", nil, "3.75"),
         "gemini-3.8-flash-n": rates("0.75", "0.075", nil, "3.75"),
         "gemini-3.6-flash": rates("0.75", "0.075", nil, "3.75"),

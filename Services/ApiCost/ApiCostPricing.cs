@@ -110,6 +110,7 @@ public static class ApiCostPricing
         ["gemini-4-neon"] = new(3, 0.15m, null, 15),
         ["gemini-4-hydrogen"] = new(1.5m, 0.075m, null, 7.5m),
         ["gemini-4-hydrogen-tiered"] = new(1.5m, 0.075m, null, 7.5m),
+        ["gemini-helium"] = new(1.5m, 0.075m, null, 7.5m),
         ["gemini-3.8-flash"] = new(0.75m, 0.075m, null, 3.75m),
         ["gemini-3.8-flash-n"] = new(0.75m, 0.075m, null, 3.75m),
         ["gemini-3.6-flash"] = new(0.75m, 0.075m, null, 3.75m),
