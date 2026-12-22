@@ -32,7 +32,7 @@ AgentGauge never issues or refreshes credentials itself; it reads what each offi
 | Claude | Login keychain item `Claude Code-credentials` (or `~/.claude/.credentials.json`) | `claude /login` |
 | Codex | `$CODEX_HOME/auth.json` or `~/.codex/auth.json` | `codex login` |
 | Cursor | `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (opened read-only) | the Cursor app |
-| Antigravity | No credential is read: usage comes from the Antigravity app's own local language server — the running one, or (with the app closed) one AgentGauge starts briefly, which signs itself in from Antigravity's saved login | the Antigravity app |
+| Antigravity | No credential is read: usage comes from Antigravity's own local language server, which AgentGauge starts briefly for each reading (whether or not the app is open) and which signs itself in from Antigravity's saved login | the Antigravity app |
 | GitHub Copilot | `gh auth token`, else `~/.config/github-copilot/apps.json` / `hosts.json` | `gh auth login` |
 
 The first time AgentGauge reads Claude's keychain item, macOS asks whether to allow it. Choose **Always Allow** so it is not asked again; AgentGauge only re-reads the item when Claude Code rotates its token. If you choose Deny, use **Try Again** on the card to be asked once more.

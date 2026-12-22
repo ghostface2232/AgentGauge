@@ -71,7 +71,7 @@ AgentGauge reads the local authentication state already maintained by each offic
 | **GitHub Copilot** | `gh auth token`, or fallback config files (`~/.config/github-copilot/`) | `gh auth token`, or fallback config files (`%LOCALAPPDATA%\github-copilot\`) | `gh auth login` |
 
 - **Cursor** (macOS only): AgentGauge reads its session token directly from Cursor's local state database in read-only mode — no secondary CLI login is required. Cursor 3.27+ stores that token encrypted, so macOS may ask for access to the "Cursor Safe Storage" Keychain item when you refresh; background refreshes never prompt. The Windows app does not support Cursor.
-- **Antigravity**: AgentGauge reads no credential files. Quotas are fetched over a local loopback (`127.0.0.1`) connection to Antigravity's language server: either the currently running instance, using the session token from its process command line, or a short-lived process launched to inspect current quota.
+- **Antigravity**: AgentGauge reads no credential files. Quotas are fetched over a local loopback (`127.0.0.1`) connection to a short-lived copy of Antigravity's own language server, which AgentGauge starts for each reading and shuts down right after. It signs itself in from Antigravity's saved login, and AgentGauge never connects to the one the Antigravity app runs.
 - **Token Freshness**: When a CLI token expires after prolonged inactivity, AgentGauge triggers the CLI's own non-interactive background refresh commands (`claude mcp list`, `codex doctor`) so the official CLI renews its token safely.
 
 ### Multiple accounts
