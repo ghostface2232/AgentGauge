@@ -11,7 +11,7 @@ namespace Gauge.Services.ApiCost;
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-12-10.
+/// checked 2026-12-10 (Anthropic 2026-12-22).
 /// </summary>
 public static class ApiCostPricing
 {
@@ -29,7 +29,7 @@ public static class ApiCostPricing
     private static readonly Dictionary<string, Rates> Table = new(StringComparer.OrdinalIgnoreCase)
     {
         // ── Anthropic ─────────────────────────────────────────────────────
-        // Fable 5.2/5.1, Mythos 5.2/5.1, Opus 5.5 and Sonnet 5.5 read cache below the usual 0.1x of
+        // Fable 5.2/5.1, Mythos 5.2/5.1, Opus 5.6/5.5 and Sonnet 5.6/5.5 read cache below the usual 0.1x of
         // input (0.025x and 0.05x); writes keep the standard 1.25x.
         ["claude-fable-5-2"] = new(8, 0.2m, 10, 40),
         ["claude-mythos-5-2"] = new(8, 0.2m, 10, 40),
@@ -37,7 +37,9 @@ public static class ApiCostPricing
         ["claude-mythos-5-1"] = new(10, 0.25m, 12.5m, 50),
         ["claude-fable-5"] = new(10, 1, 12.5m, 50),
         ["claude-mythos-5"] = new(10, 1, 12.5m, 50),
+        ["claude-opus-5-6"] = new(4, 0.2m, 5, 20),
         ["claude-opus-5-5"] = new(4, 0.2m, 5, 20),
+        ["claude-sonnet-5-6"] = new(2, 0.1m, 2.5m, 10),
         ["claude-sonnet-5-5"] = new(2, 0.1m, 2.5m, 10),
         // Haiku 5.5 is the one current Claude model priced by prompt length: a request whose
         // prompt (input + cache read + cache write) passes 100K pays 5x for everything.

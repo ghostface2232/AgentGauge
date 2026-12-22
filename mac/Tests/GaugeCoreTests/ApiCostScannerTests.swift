@@ -84,18 +84,20 @@ final class ApiCostScannerTests: XCTestCase {
 
     func testNewestModelsCarryTheirOwnCacheReadAndLongContextRates() {
         let all = TokenTotals(input: million, cacheRead: million, cacheWrite: million, cacheWrite1h: million, output: million)
-        // claude-opus-5-5 reads cache at 0.05x input (0.2), not the usual 0.1x.
+        // claude-opus-5-6 and 5-5 read cache at 0.05x input (0.2), not the usual 0.1x.
+        XCTAssertEqual(ApiCostPricing.cost("claude-opus-5-6", all), d("4") + d("0.2") + d("5") + d("8") + d("20"))
         XCTAssertEqual(ApiCostPricing.cost("claude-opus-5-5", all), d("4") + d("0.2") + d("5") + d("8") + d("20"))
         // gpt-6-sol: 2/10 below 272K, 2x input and 1.5x output above it.
         XCTAssertEqual(ApiCostPricing.cost("gpt-6-sol", TokenTotals(input: 272_000, output: 1_000)),
                        (Decimal(272_000) * 2 + Decimal(1_000) * 10) / 1_000_000)
         XCTAssertEqual(ApiCostPricing.cost("gpt-6-sol", TokenTotals(input: 272_001, output: 1_000)),
                        (Decimal(272_001) * 4 + Decimal(1_000) * 15) / 1_000_000)
-        // gpt-6.1-sol and claude-sonnet-5-5 read cache at 0.05x input.
+        // gpt-6.1-sol and claude-sonnet-5-6/5-5 read cache at 0.05x input.
         XCTAssertEqual(ApiCostPricing.cost("gpt-6.1-sol", TokenTotals(input: 100_000, cacheRead: 100_000, output: 1_000)),
                        (Decimal(100_000) * 2 + Decimal(100_000) * d("0.1") + Decimal(1_000) * 10) / 1_000_000)
         XCTAssertEqual(ApiCostPricing.cost("gpt-6.1-sol", TokenTotals(input: 200_000, cacheRead: 100_000, output: 1_000)),
                        (Decimal(200_000) * 4 + Decimal(100_000) * d("0.2") + Decimal(1_000) * 15) / 1_000_000)
+        XCTAssertEqual(ApiCostPricing.cost("claude-sonnet-5-6", all), d("2") + d("0.1") + d("2.5") + d("4") + d("10"))
         XCTAssertEqual(ApiCostPricing.cost("claude-sonnet-5-5", all), d("2") + d("0.1") + d("2.5") + d("4") + d("10"))
     }
 

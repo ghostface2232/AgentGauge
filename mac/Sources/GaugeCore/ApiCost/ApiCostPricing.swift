@@ -7,7 +7,7 @@ import Foundation
 /// than silently wrong. Reference: the providers' own pricing pages
 /// (platform.claude.com/docs/en/about-claude/pricing, developers.openai.com/api/docs/pricing,
 /// aistudio.google.com/docs/pricing),
-/// checked 2026-12-10. Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
+/// checked 2026-12-10 (Anthropic 2026-12-22). Kept identical to the Windows table (Services/ApiCost/ApiCostPricing.cs).
 public enum ApiCostPricing {
     /// One price tier. `cacheWrite` nil means the provider bills a cache write at the plain
     /// input rate (OpenAI).
@@ -42,7 +42,7 @@ public enum ApiCostPricing {
     }
 
     private static let table: [String: Rates] = [
-        // Anthropic. Fable 5.2/5.1, Mythos 5.2/5.1, Opus 5.5 and Sonnet 5.5 read cache below the usual
+        // Anthropic. Fable 5.2/5.1, Mythos 5.2/5.1, Opus 5.6/5.5 and Sonnet 5.6/5.5 read cache below the usual
         // 0.1x of input (0.025x and 0.05x); writes keep the standard 1.25x.
         "claude-fable-5-2": rates("8", "0.2", "10", "40"),
         "claude-mythos-5-2": rates("8", "0.2", "10", "40"),
@@ -50,7 +50,9 @@ public enum ApiCostPricing {
         "claude-mythos-5-1": rates("10", "0.25", "12.5", "50"),
         "claude-fable-5": rates("10", "1", "12.5", "50"),
         "claude-mythos-5": rates("10", "1", "12.5", "50"),
+        "claude-opus-5-6": rates("4", "0.2", "5", "20"),
         "claude-opus-5-5": rates("4", "0.2", "5", "20"),
+        "claude-sonnet-5-6": rates("2", "0.1", "2.5", "10"),
         "claude-sonnet-5-5": rates("2", "0.1", "2.5", "10"),
         // Haiku 5.5 is the one current Claude model priced by prompt length: a request whose
         // prompt (input + cache read + cache write) passes 100K pays 5x for everything.

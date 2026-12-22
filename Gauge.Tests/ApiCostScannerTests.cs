@@ -61,7 +61,9 @@ public sealed class ApiCostScannerTests : IDisposable
     [Fact]
     public void NewestModelsCarryTheirOwnCacheReadAndLongContextRates()
     {
-        // claude-opus-5-5 reads cache at 0.05x input (0.2), not the usual 0.1x.
+        // claude-opus-5-6 and 5-5 read cache at 0.05x input (0.2), not the usual 0.1x.
+        Assert.Equal(4m + 0.2m + 5m + 8m + 20m,
+            ApiCostPricing.Cost("claude-opus-5-6", new TokenTotals(1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000)));
         Assert.Equal(4m + 0.2m + 5m + 8m + 20m,
             ApiCostPricing.Cost("claude-opus-5-5", new TokenTotals(1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000)));
         // gpt-6-sol: 2/10 below 272K, 2x input and 1.5x output above it.
@@ -69,11 +71,13 @@ public sealed class ApiCostScannerTests : IDisposable
             ApiCostPricing.Cost("gpt-6-sol", new TokenTotals(272_000, 0, 0, 0, 1_000)));
         Assert.Equal((272_001 * 4m + 1_000 * 15m) / 1_000_000m,
             ApiCostPricing.Cost("gpt-6-sol", new TokenTotals(272_001, 0, 0, 0, 1_000)));
-        // gpt-6.1-sol and claude-sonnet-5-5 read cache at 0.05x input.
+        // gpt-6.1-sol and claude-sonnet-5-6/5-5 read cache at 0.05x input.
         Assert.Equal((100_000 * 2m + 100_000 * 0.1m + 1_000 * 10m) / 1_000_000m,
             ApiCostPricing.Cost("gpt-6.1-sol", new TokenTotals(100_000, 100_000, 0, 0, 1_000)));
         Assert.Equal((200_000 * 4m + 100_000 * 0.2m + 1_000 * 15m) / 1_000_000m,
             ApiCostPricing.Cost("gpt-6.1-sol", new TokenTotals(200_000, 100_000, 0, 0, 1_000)));
+        Assert.Equal(2m + 0.1m + 2.5m + 4m + 10m,
+            ApiCostPricing.Cost("claude-sonnet-5-6", new TokenTotals(1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000)));
         Assert.Equal(2m + 0.1m + 2.5m + 4m + 10m,
             ApiCostPricing.Cost("claude-sonnet-5-5", new TokenTotals(1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000)));
     }
